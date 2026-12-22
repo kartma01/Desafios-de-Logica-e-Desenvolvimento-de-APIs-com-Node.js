@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Desafios práticos de lógica de programação e APIs com Node.js."
+    />
+    <title>Desafios de lógica · Node.js</title>
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/editor/editor.main.css"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Desafios de lógica, início">
+        <span class="brand-mark" aria-hidden="true">&lt;/&gt;</span>
+        <span>trilha<span class="brand-accent">.dev</span></span>
+      </a>
+      <span class="topbar-label">SUA ÁREA DE PRÁTICA</span>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> APRENDER FAZENDO</div>
+          <h1>Lógica que vira<br /><span>API de verdade.</span></h1>
+          <p>
+            Escreva, execute e veja a saída do seu JavaScript. Seus rascunhos
+            ficam salvos neste navegador.
+          </p>
+          <a class="hero-link" href="#desafios">Começar a praticar <span aria-hidden="true">↓</span></a>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <div class="orbit orbit-one"></div>
+          <div class="orbit orbit-two"></div>
+          <div class="code-window">
+            <div class="window-top"><i></i><i></i><i></i><span>api.js</span></div>
+            <pre><span class="code-purple">app</span>.<span class="code-blue">get</span>(<span class="code-green">'/ideias'</span>, (req, res) =&gt; {
+  <span class="code-purple">res</span>.<span class="code-blue">json</span>({
+    aprendendo: <span class="code-orange">true</span>
+  });
+});</pre>
+          </div>
+          <span class="art-spark spark-one">✳</span>
+          <span class="art-spark spark-two">+</span>
+          <span class="art-pill">node.js <span>●</span></span>
+        </div>
+      </section>
+
+      <section class="dashboard" aria-label="Seu progresso">
+        <div class="dashboard-heading">
+          <div>
+            <span class="section-kicker">SUA JORNADA</span>
+            <h2>Um passo de cada vez.</h2>
+          </div>
+          <div class="progress-count"><strong id="completed-count">0</strong><span> / <span id="total-count">0</span> concluídos</span></div>
+        </div>
+        <div class="progress-track" role="progressbar" aria-label="Progresso dos desafios" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+          <span id="progress-fill"></span>
+        </div>
+        <div class="progress-foot">
+          <span id="progress-message">Seu próximo passo começa aqui.</span>
+          <span class="save-status" id="save-status" role="status">Salvo neste navegador</span>
+        </div>
+      </section>
+
+      <section class="challenges-section" id="desafios">
+        <div class="list-heading">
+          <div>
+            <span class="section-kicker">MÃO NO CÓDIGO</span>
+            <h2>Seus desafios</h2>
+          </div>
+          <div class="round-toolbar">
+            <label class="filter-label" for="category-filter">Mostrar</label>
+            <select class="category-filter" id="category-filter" aria-label="Filtrar desafios por categoria">
+              <option value="all">Todas as categorias</option>
+              <option value="logica">Lógica</option>
+              <option value="api">Node &amp; API</option>
+            </select>
+            <p class="round-distribution">1 fácil · 3 médios · 1 difícil</p>
+            <button class="round-button" id="new-round-button" type="button">Sortear nova rodada</button>
+          </div>
+        </div>
+        <p class="round-status" id="round-status" role="status" aria-live="polite"></p>
+        <div class="challenge-list" id="challenge-list"></div>
+      </section>
+
+      <aside class="tip-card">
+        <span class="tip-icon" aria-hidden="true">✦</span>
+        <div>
+          <strong>Dica de quem está aprendendo</strong>
+          <p>Leia o desafio com calma, escreva uma solução e teste casos diferentes. Errar faz parte do processo.</p>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <span class="brand footer-brand"><span class="brand-mark" aria-hidden="true">&lt;/&gt;</span> trilha<span class="brand-accent">.dev</span></span>
+      <span>Feito para aprender, uma linha por vez.</span>
+    </footer>
+  </body>
+</html>

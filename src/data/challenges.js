@@ -29,13 +29,13 @@
       },
       {
         name: "Number.isInteger()",
-        explanation: "Use para conferir se o valor é um número inteiro. Por exemplo, 20 passa, mas 20.5 e o texto \"20\" não.",
-        example: "Number.isInteger(idade)",
+        explanation: "Confere se idade é um número inteiro, sem aceitar texto numérico ou fração. O exercício também exige que ela seja maior que zero.",
+        example: "Number.isInteger(idade) && idade > 0",
       },
       {
         name: "&&",
-        explanation: "Leia como “e”: o resultado só é true quando as duas condições são verdadeiras.",
-        example: "condicaoA && condicaoB",
+        explanation: "Combine a validação do tipo com a verificação de conteúdo para aceitar somente nomes em texto que não sejam vazios após trim().",
+        example: 'typeof nome === "string" && nome.trim().length > 0',
       },
     ],
     starter: `function validarNome(nome) {
@@ -77,13 +77,13 @@ console.log(validarIdade(-3));   // false`,
       },
       {
         name: "filter()",
-        explanation: "filter() passa por cada item e monta outro array só com os que atendem à condição que você escolheu.",
-        example: "lista.filter((produto) => condicao)",
+        explanation: "filter() percorre os produtos e devolve outro array apenas com os que têm estoque disponível. A lista recebida permanece intacta.",
+        example: "lista.filter((produto) => produto.estoque > 0)",
       },
       {
-        name: "Função de teste",
-        explanation: "A função dentro de filter() recebe um produto por vez. Retorne true para mantê-lo no resultado ou false para deixá-lo de fora.",
-        example: "(produto) => produto.estoque > 0",
+        name: "Propriedade do produto",
+        explanation: "Cada elemento é um objeto. Leia a propriedade estoque do produto atual para decidir se ele deve permanecer no resultado.",
+        example: "produto.estoque",
       },
     ],
     starter: `const produtos = [
@@ -111,12 +111,12 @@ console.log(listarDisponiveis(produtos));`,
     description:
       "Você está implementando o cadastro de tarefas de uma API. O cliente envia um título no corpo de uma requisição POST para /tarefas, e a rota precisa decidir se esse dado pode ser aceito antes de modificar a lista.\n\nComplete a rota para rejeitar um título ausente com status 400. Quando o pedido for válido, crie uma tarefa com identificador, título e estado inicial pendente, guarde-a em tarefas e devolva a tarefa criada com status 201.",
     statement: "A API precisa cadastrar uma nova tarefa a partir dos dados enviados pelo cliente.",
-    requirements: "Complete a rota POST /tarefas.",
+    requirements: "Complete POST /tarefas. O ambiente fornece o array tarefas com registros iniciais; use essa lista sem redeclará-la. A nova tarefa deve ter id numérico, titulo e concluida igual a false.",
     rules: [
       "O título recebido deve ter conteúdo.",
       "Título ausente ou inválido deve gerar status 400.",
-      "Uma tarefa válida deve ser adicionada à lista e devolvida com status 201.",
-      "A nova tarefa deve começar com concluida igual a false.",
+      "Uma tarefa válida deve ser adicionada à lista e devolvida como objeto completo com status 201.",
+      "A tarefa criada deve ter id numérico, titulo e concluida igual a false.",
     ],
     goals: ["POST /tarefas", "Validação", "res.status().json()"],
     concepts: [
@@ -132,12 +132,12 @@ console.log(listarDisponiveis(produtos));`,
       },
       {
         name: "res.status().json()",
-        explanation: "Com essa combinação, você escolhe o status da resposta e envia os dados em JSON. 400 indica entrada inválida; 201 confirma a criação.",
-        example: "res.status(201).json(novaTarefa)",
+        explanation: "Envia a tarefa criada em JSON com status 201. Para título ausente ou inválido, o exercício pede status 400.",
+        example: "return res.status(201).json(novaTarefa)",
       },
       {
         name: "tarefas.push()",
-        explanation: "push() coloca um item no fim do array. Use para acrescentar a nova tarefa à lista antes de responder.",
+        explanation: "push() acrescenta a tarefa válida ao fim da lista. Faça isso somente depois de validar o título.",
         example: "tarefas.push(novaTarefa)",
       },
     ],
@@ -145,8 +145,6 @@ console.log(listarDisponiveis(produtos));`,
 const app = express();
 
 app.use(express.json());
-
-const tarefas = [];
 
 app.post("/tarefas", (req, res) => {
   const { titulo } = req.body;
@@ -179,7 +177,7 @@ app.post("/tarefas", (req, res) => {
     description:
       "Uma tela de detalhes precisa buscar uma tarefa específica sem baixar a lista inteira. O cliente envia o identificador no caminho, por exemplo /tarefas/1, e a API deve localizar o registro correspondente.\n\nImplemente a rota GET /tarefas/:id. Quando encontrar a tarefa, devolva-a com status 200; quando o ID não corresponder a nenhum item, responda com status 404 e uma mensagem de erro. Lembre-se de que o parâmetro da URL chega como texto.",
     statement: "Uma tela precisa mostrar os dados de uma tarefa escolhida pelo seu ID.",
-    requirements: "Complete a rota GET /tarefas/:id.",
+    requirements: "Complete GET /tarefas/:id. O ambiente fornece o array tarefas com registros iniciais; procure nele sem criar outra lista.",
     rules: [
       "O ID recebido pela URL deve ser convertido para número.",
       "Uma tarefa encontrada deve ser devolvida com status 200.",
@@ -199,13 +197,13 @@ app.post("/tarefas", (req, res) => {
       },
       {
         name: "Number()",
-        explanation: "Use Number() para transformar o ID recebido como texto em número e compará-lo com os IDs da lista.",
+        explanation: "O valor de req.params.id chega como texto. Number() o converte para que possa ser comparado aos IDs numéricos da lista.",
         example: "Number(req.params.id)",
       },
       {
         name: "find() e 404",
-        explanation: "find() procura o primeiro item que atende à condição; se não achar, devolve undefined. O status 404 avisa que a tarefa não foi encontrada.",
-        example: "tarefas.find((item) => item.id === id)",
+        explanation: "find() devolve a tarefa correspondente ou undefined. Use esse resultado para distinguir uma busca bem-sucedida de um ID inexistente.",
+        example: "const tarefa = tarefas.find((item) => item.id === id)",
       },
     ],
     starter: `app.get("/tarefas/:id", (req, res) => {
@@ -235,7 +233,7 @@ app.post("/tarefas", (req, res) => {
     description:
       "Na lista de tarefas, a pessoa pode concluir uma atividade sem substituir os demais dados dela. O pedido PATCH identifica a tarefa pelo ID e solicita a mudança do campo concluida.\n\nImplemente a rota para localizar o item, marcar seu estado como concluído e devolver a tarefa atualizada com status 200. Se o ID não existir, a lista deve permanecer como está e a API deve responder 404.",
     statement: "A API deve marcar uma tarefa existente como concluída.",
-    requirements: "Complete a rota PATCH /tarefas/:id/concluir.",
+    requirements: "Complete PATCH /tarefas/:id/concluir. O ambiente fornece o array tarefas com registros iniciais; atualize nele a tarefa encontrada.",
     rules: [
       "A tarefa deve ser localizada pelo ID.",
       "O campo concluida deve receber true.",
@@ -256,8 +254,8 @@ app.post("/tarefas", (req, res) => {
       },
       {
         name: "Alterar uma propriedade",
-        explanation: "Depois de encontrar a tarefa, você pode mudar uma propriedade do objeto atribuindo a ela um novo valor.",
-        example: "tarefa.propriedade = novoValor",
+        explanation: "Depois de localizar a tarefa, atualize somente o campo pedido. Os demais dados do objeto devem ser preservados.",
+        example: "tarefa.concluida = true",
       },
       {
         name: "200 e 404",
@@ -292,7 +290,7 @@ app.post("/tarefas", (req, res) => {
     description:
       "Uma página de acompanhamento precisa alternar entre todas as tarefas, as concluídas e as que ainda estão pendentes. O cliente escolhe o estado pela query string, como em /tarefas?concluida=true.\n\nComplete GET /tarefas para devolver todos os itens quando o filtro não for enviado. Quando houver concluida, use o valor recebido para retornar somente as tarefas com aquele estado, mantendo o formato de resposta como uma lista.",
     statement: "Uma página precisa listar todas as tarefas ou apenas as que tenham um estado específico.",
-    requirements: "Complete o filtro de GET /tarefas usando o parâmetro concluida.",
+    requirements: "Complete o filtro de GET /tarefas usando concluida. O ambiente fornece o array tarefas com registros iniciais; use-o sem redeclará-lo.",
     rules: [
       "Sem o parâmetro concluida, todas as tarefas devem ser devolvidas.",
       "Com concluida=true, apenas as tarefas concluídas devem aparecer.",
@@ -303,7 +301,7 @@ app.post("/tarefas", (req, res) => {
       {
         name: "Query params",
         explanation: "São opções que aparecem depois de ? na URL. O Express as coloca em req.query, e os valores chegam como texto.",
-        example: "/tarefas?concluida=true",
+        example: '"/tarefas?concluida=true"',
       },
       {
         name: "Converter texto em booleano",
@@ -343,9 +341,9 @@ app.post("/tarefas", (req, res) => {
     description:
       "Um cliente pode enviar um título ausente, um número por engano ou um texto composto apenas por espaços. A API não deve guardar esses valores como se fossem tarefas válidas.\n\nComplete POST /tarefas para aceitar apenas um título que seja texto e tenha conteúdo depois de remover os espaços das pontas. Em caso de entrada inválida, responda 400; se estiver válida, salve a versão sem espaços extras e responda com a tarefa criada usando status 201.",
     statement: "A API deve validar e normalizar o título antes de cadastrar uma tarefa.",
-    requirements: "Complete a rota POST /tarefas.",
+    requirements: "Complete POST /tarefas. O ambiente fornece o array tarefas com registros iniciais; use essa lista sem redeclará-la. A tarefa criada deve ter id numérico, titulo normalizado e concluida igual a false.",
     rules:
-      ["O título deve ser um texto com conteúdo.", "O título ausente, vazio, com apenas espaços ou numérico deve gerar status 400.", "O título válido deve ser salvo sem espaços nas pontas.", "Uma criação válida deve responder com status 201."],
+      ["O título deve ser um texto com conteúdo.", "O título ausente, vazio, com apenas espaços ou numérico deve gerar status 400.", "O título válido deve ser salvo sem espaços nas pontas.", "Uma tarefa criada deve ter id numérico, titulo normalizado e concluida igual a false.", "Devolva o objeto completo da tarefa com status 201."],
     goals: ["typeof", "trim()", "HTTP 400"],
     concepts: [
       {
@@ -399,7 +397,7 @@ app.post("/tarefas", (req, res) => {
     description:
       "Uma pessoa percebeu que digitou errado o título de uma tarefa e quer corrigi-lo sem recriar o registro. O pedido PATCH informa o ID no caminho e o novo título no corpo da requisição.\n\nImplemente a atualização respeitando a ordem das validações: se a tarefa não existir, responda 404; se o novo título não for um texto com conteúdo, responda 400. Quando ambos forem válidos, normalize os espaços nas pontas, atualize somente o título e devolva a tarefa com status 200.",
     statement: "A API deve alterar o título de uma tarefa existente.",
-    requirements: "Complete a rota PATCH /tarefas/:id.",
+    requirements: "Complete PATCH /tarefas/:id. O ambiente fornece o array tarefas com registros iniciais; altere nele somente a tarefa indicada.",
     rules:
       ["Confira primeiro se a tarefa existe.", "O novo título deve ser um texto não vazio.", "O título salvo deve ficar sem espaços nas pontas.", "Tarefa inexistente gera 404 e título inválido gera 400."],
     goals: ["PATCH", "req.params", "req.body"],
@@ -412,7 +410,7 @@ app.post("/tarefas", (req, res) => {
       {
         name: "req.params e req.body",
         explanation: "Use req.params para pegar o ID da URL e req.body para ler os dados enviados, como o novo título. Cada um vem de uma parte diferente do pedido.",
-        example: "req.params.id  |  req.body.titulo",
+        example: "const id = req.params.id; const titulo = req.body.titulo",
       },
       {
         name: "find()",
@@ -422,7 +420,7 @@ app.post("/tarefas", (req, res) => {
       {
         name: "Validação e trim()",
         explanation: "Antes de atualizar, confira se o título é um texto com conteúdo. trim() remove os espaços das pontas do título que será guardado.",
-        example: "typeof titulo  |  titulo.trim()",
+        example: 'typeof titulo === "string" && titulo.trim().length > 0',
       },
       {
         name: "400, 404 e 200",
@@ -458,7 +456,7 @@ app.post("/tarefas", (req, res) => {
     description:
       "Uma pessoa quer excluir uma tarefa que não será mais acompanhada. O cliente envia o ID no caminho de uma requisição DELETE, e a API precisa retirar somente o item correspondente da lista.\n\nSe o ID não for encontrado, responda 404 sem mexer nos outros registros. Se a remoção acontecer, confirme com status 204 e sem corpo na resposta.",
     statement: "A API deve remover uma tarefa pelo ID.",
-    requirements: "Complete a rota DELETE /tarefas/:id.",
+    requirements: "Complete DELETE /tarefas/:id. O ambiente fornece o array tarefas com registros iniciais; remova dele somente a tarefa indicada.",
     rules:
       ["Localize a posição da tarefa na lista.", "Remova somente o item correspondente.", "ID inexistente deve responder 404.", "Remoção válida deve responder 204 sem corpo."],
     goals: ["DELETE", "findIndex()", "splice()"],
@@ -469,9 +467,9 @@ app.post("/tarefas", (req, res) => {
         example: 'app.delete("/tarefas/:id", handler)',
       },
       {
-        name: "findIndex() vs find()",
-        explanation: "findIndex() devolve a posição do item na lista, ou -1 se não achar. Já find() devolve o próprio item, ou undefined.",
-        example: "tarefas.findIndex((item) => item.id === id) // posição\ntarefas.find((item) => item.id === id) // tarefa",
+        name: "findIndex()",
+        explanation: "findIndex() devolve a posição da tarefa correspondente. Se não encontrar o ID, devolve -1, que permite responder 404 sem remover outro item.",
+        example: "const indice = tarefas.findIndex((item) => item.id === id)",
       },
       {
         name: "splice()",
@@ -508,20 +506,20 @@ app.post("/tarefas", (req, res) => {
     description:
       "O painel da aplicação precisa de um resumo para mostrar o andamento geral das tarefas. A resposta deve informar a quantidade total, quantas estão concluídas e quantas ainda estão pendentes.\n\nComplete GET /tarefas/resumo para percorrer a lista e devolver um único objeto JSON com essas três contagens. As categorias concluídas e pendentes devem somar o total, inclusive quando a lista estiver vazia.",
     statement: "O painel precisa receber uma contagem do estado atual das tarefas.",
-    requirements: "Complete a rota GET /tarefas/resumo.",
+    requirements: "Complete GET /tarefas/resumo usando o array tarefas fornecido pelo ambiente.",
     rules:
       ["Informe a quantidade total de tarefas.", "Informe quantas tarefas estão concluídas.", "Informe quantas tarefas estão pendentes.", "A soma das conclusões e pendências deve corresponder ao total."],
     goals: ["reduce()", "Acumulador", "res.json()"],
     concepts: [
       {
         name: "reduce()",
-        explanation: "reduce() passa por todos os itens e junta o resultado em um só valor. Aqui, esse valor será um objeto com as contagens.",
-        example: "tarefas.reduce((acumulador, tarefa) => { /* atualizar */ }, valorInicial)",
+        explanation: "reduce() percorre cada tarefa e atualiza um único objeto de contagens, que será enviado ao cliente.",
+        example: "tarefas.reduce((total, tarefa) => { /* atualiza as contagens */ return total; }, inicial)",
       },
       {
         name: "Acumulador",
         explanation: "É onde você guarda as contagens enquanto percorre a lista. Ele começa zerado e muda a cada tarefa analisada.",
-        example: "{ quantidade: 0, concluidas: 0, pendentes: 0 }",
+        example: "const resumo = { quantidade: 0, concluidas: 0, pendentes: 0 }",
       },
       {
         name: "res.json()",
@@ -560,20 +558,20 @@ app.post("/tarefas", (req, res) => {
     description:
       "O filtro de tarefas aceita apenas os textos true e false. Se a API transformar qualquer outro valor automaticamente em um estado, o cliente pode receber uma lista incorreta sem perceber o erro.\n\nComplete a rota para validar o parâmetro concluida antes de filtrar. Sem parâmetro, devolva todas as tarefas; com true ou false, aplique o filtro correspondente; com qualquer outro texto, responda 400 informando os valores aceitos.",
     statement: "A API deve validar o filtro concluida antes de listar tarefas.",
-    requirements: "Complete a validação de GET /tarefas.",
+    requirements: "Complete a validação de GET /tarefas usando o array tarefas fornecido pelo ambiente.",
     rules:
       ["Sem parâmetro, todas as tarefas devem ser devolvidas.", "Somente os textos true e false são aceitos.", "Qualquer outro texto deve responder 400.", "O filtro válido deve manter uma lista como resultado."],
     goals: ["req.query", "Validação", "Booleanos"],
     concepts: [
       {
         name: "req.query",
-        explanation: "É onde o Express guarda as opções que aparecem depois de ? na URL. Os valores chegam como texto e podem nem ter sido enviados.",
-        example: "/tarefas?concluida=false",
+        explanation: "O Express coloca em req.query os valores que vêm depois de ? na URL. concluida pode estar ausente ou ser um dos textos aceitos.",
+        example: 'req.query.concluida === "false"',
       },
       {
         name: "Comparação estrita",
-        explanation: "Com ===, você confere se o valor é exatamente um dos textos aceitos. Assim, uma palavra como talvez não é confundida com false.",
-        example: 'concluida === "true" || concluida === "false"',
+        explanation: "Compare o valor com os textos permitidos antes de convertê-lo. Assim, valores como talvez não são tratados como false.",
+        example: 'concluida !== "true" && concluida !== "false"',
       },
       {
         name: "400 Bad Request",
@@ -582,8 +580,8 @@ app.post("/tarefas", (req, res) => {
       },
       {
         name: "Valide antes de filtrar",
-        explanation: "Primeiro confira se o texto é permitido. Só depois transforme-o em booleano e use-o para filtrar a lista.",
-        example: 'if (concluida === "true") { /* filtra concluídas */ }',
+        explanation: "A ausência do parâmetro significa devolver a lista completa. Quando ele existir, valide-o antes de selecionar o estado booleano.",
+        example: "if (concluida === undefined) { return res.json(tarefas) }",
       },
     ],
     starter: `app.get("/tarefas", (req, res) => {
@@ -635,8 +633,8 @@ app.post("/tarefas", (req, res) => {
       },
       {
         name: "req.method e req.path",
-        explanation: "req.method mostra o método usado, como GET ou POST. req.path mostra o caminho pedido, como /tarefas.",
-        example: "req.method  |  req.path",
+        explanation: "Essas propriedades identificam o método HTTP e o caminho solicitado. Juntas, formam o registro pedido pelo exercício.",
+        example: "console.log(req.method, req.path)",
       },
       {
         name: "next()",
@@ -655,92 +653,638 @@ app.use(???);`,
   },
 ];
 
-const addedConcepts = {
-  arrays: {
-    name: "Arrays e iteração",
-    explanation: "Um array guarda uma sequência de valores. Percorra os itens na ordem necessária e produza o resultado sem alterar a lista original, a menos que o desafio peça uma atualização.",
-    example: "lista.map((item) => item.valor)",
-  },
-  conditions: {
-    name: "Condições",
-    explanation: "Condições permitem escolher um caminho conforme os dados recebidos. Confira primeiro os casos inválidos e depois trate os casos aceitos.",
-    example: "if (condicao) { /* caminho */ }",
-  },
-  numbers: {
-    name: "Números e validação",
-    explanation: "Valide o tipo e a faixa dos números antes de usá-los em cálculos. Number.isInteger() ajuda a rejeitar frações quando a regra pede inteiros.",
-    example: "Number.isInteger(valor) && valor >= 0",
-  },
-  strings: {
-    name: "Textos e normalização",
-    explanation: "Métodos como trim() ajudam a tratar espaços nas pontas. Para comparar textos sem diferenciar maiúsculas, normalize os dois valores antes da comparação.",
-    example: "texto.trim().toLowerCase()",
-  },
-  objects: {
-    name: "Objetos e propriedades",
-    explanation: "Objetos agrupam informações relacionadas. Leia as propriedades com atenção e atualize apenas os campos que a regra do exercício permite.",
-    example: "produto.codigo",
-  },
-  filter: {
-    name: "filter()",
-    explanation: "filter() cria uma nova lista apenas com os itens que atendem à condição informada.",
-    example: "lista.filter((item) => condicao)",
-  },
-  reduce: {
-    name: "reduce() e acumulador",
-    explanation: "reduce() percorre uma lista e acumula um resultado, como uma soma, contagem ou objeto agrupado.",
-    example: "lista.reduce((total, item) => total + item.valor, 0)",
-  },
-  sort: {
-    name: "sort() e desempate",
-    explanation: "sort() organiza os itens usando uma função de comparação. Defina uma regra de desempate e evite modificar dados que não deveriam mudar.",
-    example: "lista.sort((a, b) => b.pontos - a.pontos)",
-  },
-  express: {
-    name: "Rotas do Express",
-    explanation: "app.get(), app.post(), app.patch() e app.delete() associam um método e um caminho a uma função que atende à requisição.",
-    example: 'app.get("/recurso", (req, res) => { /* resposta */ })',
-  },
-  body: {
-    name: "req.body",
-    explanation: "req.body contém os dados enviados no corpo da requisição. Confira se os campos existem e têm o tipo esperado antes de usá-los.",
-    example: "const { nome } = req.body",
-  },
-  params: {
-    name: "req.params",
-    explanation: "Parâmetros como :id fazem parte do caminho da rota e ficam disponíveis em req.params. Os valores chegam como texto.",
-    example: "Number(req.params.id)",
-  },
-  query: {
-    name: "req.query",
-    explanation: "Query params são opções que vêm depois de ? na URL. Seus valores chegam como texto e precisam ser validados antes de filtrar ou paginar.",
-    example: "/itens?pagina=2",
-  },
-  status: {
-    name: "Respostas HTTP",
-    explanation: "O status explica o resultado ao cliente: 200 para consulta ou atualização bem-sucedida, 201 para criação, 400 para entrada inválida e 404 para recurso ausente.",
-    example: "res.status(400).json({ erro: mensagem })",
-  },
-  middleware: {
-    name: "Middleware e next()",
-    explanation: "Um middleware roda durante o processamento da requisição. Chame next() para continuar ou envie uma resposta para encerrar o fluxo.",
-    example: "function verificar(req, res, next) { next(); }",
-  },
-  mutation: {
-    name: "Atualização consistente",
-    explanation: "Antes de alterar uma lista, valide todos os dados envolvidos. Isso evita deixar parte dos registros alterados quando uma operação falha.",
-    example: "if (dadosValidos) atualizarEstado();",
-  },
-  sorting: {
-    name: "Ordenação e paginação",
-    explanation: "Ordene os resultados com uma regra explícita e só então selecione a página pedida. Valide página e limite para evitar resultados inesperados.",
-    example: "inicio = (pagina - 1) * limite",
-  },
-  errors: {
-    name: "Tratamento de erros no Express",
-    explanation: "Um middleware de erro recebe erro, requisição, resposta e next. Ele centraliza a resposta para falhas encaminhadas pelas rotas.",
-    example: "app.use((erro, req, res, next) => { /* tratar */ })",
-  },
+const addedGoalNames = {
+  arrays: "Arrays e iteração",
+  conditions: "Condições",
+  numbers: "Números e validação",
+  strings: "Textos e normalização",
+  objects: "Objetos e propriedades",
+  filter: "filter()",
+  reduce: "reduce() e acumulador",
+  sort: "sort() e desempate",
+  express: "Rotas do Express",
+  body: "req.body",
+  params: "req.params",
+  query: "req.query",
+  status: "Respostas HTTP",
+  middleware: "Middleware e next()",
+  mutation: "Atualização consistente",
+  sorting: "Ordenação e paginação",
+  errors: "Tratamento de erros no Express",
+};
+
+const challengeConcepts = {
+  "totalizar-itens-pedido": [
+    {
+      name: "reduce() para somar subtotais",
+      explanation: "reduce() percorre os itens e mantém a soma em um acumulador. Cada contribuição é o preço multiplicado pela quantidade.",
+      example: "itens.reduce((total, item) => total + item.preco * item.quantidade, 0)",
+    },
+    {
+      name: "Validar números finitos",
+      explanation: "Number.isFinite() rejeita texto, NaN e infinito. Como o desafio aceita zero, mas não negativos, valide cada preço e quantidade antes de somar.",
+      example: "Number.isFinite(item.preco) && item.preco >= 0",
+    },
+  ],
+  "classificar-resultado": [
+    {
+      name: "Conferir inteiro e faixa",
+      explanation: "Number.isInteger() exclui notas decimais; as comparações de limite também garantem que a nota fique de 0 a 100, inclusive.",
+      example: "Number.isInteger(nota) && nota >= 0 && nota <= 100",
+    },
+    {
+      name: "Condições por intervalo",
+      explanation: "Use condições em ordem para separar as faixas. Os limites 50 e 70 pertencem às faixas que começam nesses valores.",
+      example: "nota < 50",
+    },
+  ],
+  "converter-duracao": [
+    {
+      name: "Divisão inteira e resto",
+      explanation: "Math.floor() obtém os minutos completos; o operador % encontra os segundos que sobraram depois de contar esses minutos.",
+      example: "const minutos = Math.floor(segundos / 60); const restante = segundos % 60",
+    },
+    {
+      name: "Objeto de resultado",
+      explanation: "O retorno reúne as duas partes da duração em propriedades nomeadas, conforme o formato solicitado.",
+      example: "const duracao = { minutos: valor, segundos: restante }",
+    },
+    {
+      name: "Validar duração",
+      explanation: "A entrada precisa ser um inteiro não negativo. Frações e números negativos não representam uma duração válida neste exercício.",
+      example: "Number.isInteger(segundos) && segundos >= 0",
+    },
+  ],
+  "contar-ocorrencias": [
+    {
+      name: "Percorrer uma lista",
+      explanation: "Um laço permite examinar cada posição e manter a contagem das correspondências encontradas.",
+      example: "for (let i = 0; i < lista.length; i += 1) { /* analisa lista[i] */ }",
+    },
+    {
+      name: "Comparação estrita e contador",
+      explanation: "=== compara valor e tipo, então o número 2 não é igual ao texto \"2\". A contagem só aumenta quando a comparação é verdadeira.",
+      example: "if (lista[i] === valor) { quantidade += 1 }",
+    },
+  ],
+  "menor-valor-lista": [
+    {
+      name: "Comparar valores sem ordenar",
+      explanation: "Mantenha o menor valor encontrado enquanto percorre o array. Assim, a ordem recebida não precisa ser modificada.",
+      example: "if (lista[i] < menor) { menor = lista[i] }",
+    },
+    {
+      name: "Validar números finitos",
+      explanation: "Number.isFinite() confirma que cada elemento é um número utilizável. O desafio aceita negativos, mas não texto, NaN ou infinito.",
+      example: "Number.isFinite(lista[i])",
+    },
+  ],
+  "separar-pares-impares": [
+    {
+      name: "Resto da divisão",
+      explanation: "O resto da divisão por 2 distingue números pares e ímpares. O resto zero indica par, inclusive para zero e números negativos.",
+      example: "numero % 2 === 0",
+    },
+    {
+      name: "Adicionar aos grupos",
+      explanation: "push() acrescenta cada valor ao grupo correspondente e mantém a ordem em que os números são percorridos.",
+      example: "pares.push(numero)",
+    },
+    {
+      name: "Estruturar o retorno",
+      explanation: "O resultado precisa ser um objeto com os dois arrays nomeados, mesmo que um ou ambos estejam vazios.",
+      example: "const grupos = { pares: pares, impares: impares }",
+    },
+  ],
+  "gerar-iniciais": [
+    {
+      name: "Normalizar e separar palavras",
+      explanation: "trim() remove espaços das pontas; split() com expressão de espaços divide o nome mesmo quando há espaços repetidos.",
+      example: 'nome.trim().split(/\\s+/)',
+    },
+    {
+      name: "Primeira letra e maiúsculas",
+      explanation: "A propriedade de índice 0 acessa a primeira letra de cada palavra; toUpperCase() converte essa letra para maiúscula.",
+      example: "palavra[0].toUpperCase()",
+    },
+    {
+      name: "Validar o tipo",
+      explanation: "Confira se a entrada é string antes de chamar métodos de texto. Depois da limpeza, texto sem palavras deve resultar em string vazia.",
+      example: 'typeof nome === "string"',
+    },
+  ],
+  "consolidar-estoque-depositos": [
+    {
+      name: "reduce() para acumular quantidades",
+      explanation: "Cada depósito contém uma lista de produtos. reduce() percorre uma dessas listas e acumula quantidades; o agrupamento final ainda precisa considerar o código.",
+      example: "deposito.reduce((total, produto) => total + produto.quantidade, 0)",
+    },
+    {
+      name: "Agrupar por código e somar",
+      explanation: "Procure no resultado se o código já apareceu. Atualize a quantidade existente ou crie o primeiro registro para esse código.",
+      example: "resultado.find((item) => item.codigo === produto.codigo)",
+    },
+    {
+      name: "Manter a ordem de primeira aparição",
+      explanation: "A saída deve seguir a ordem em que cada código surgiu, sem criar outra entrada para códigos repetidos.",
+      example: "resultado.push({ codigo, quantidade })",
+    },
+  ],
+  "contar-votos-por-opcao": [
+    {
+      name: "Inicializar opções permitidas",
+      explanation: "Crie uma contagem começando em zero para cada opção, inclusive para aquelas que não receberem votos.",
+      example: "contagem[opcao] = 0",
+    },
+    {
+      name: "Validar e contar cada voto",
+      explanation: "Antes de incrementar, confira se o voto pertence às opções cadastradas. Um voto desconhecido invalida o resultado inteiro.",
+      example: "opcoes.includes(voto)",
+    },
+    {
+      name: "Contagem em objeto",
+      explanation: "As opções podem ser usadas como chaves de um objeto, e o valor de cada chave guarda o total de votos.",
+      example: "contagem[voto] += 1",
+    },
+  ],
+  "ordenar-ranking-participantes": [
+    {
+      name: "Comparador de critérios",
+      explanation: "sort() recebe uma função que define a ordem. Compare primeiro vitórias em ordem decrescente e, em empate, pontos também em ordem decrescente.",
+      example: "b.vitorias - a.vitorias",
+    },
+    {
+      name: "Desempate estável",
+      explanation: "Quando vitórias e pontos empatam, o comparador deve indicar igualdade para preservar a ordem original de inscrição.",
+      example: "b.pontos - a.pontos",
+    },
+    {
+      name: "Ordenar sem alterar a entrada",
+      explanation: "sort() altera o array em que é chamado. Faça a ordenação em uma cópia para devolver outro array e preservar participantes.",
+      example: "[...participantes].sort(comparar)",
+    },
+  ],
+  "calcular-fatura-com-descontos": [
+    {
+      name: "Somar subtotais",
+      explanation: "Cada linha contribui com preço vezes quantidade. O subtotal acumula esses valores antes de considerar desconto e frete.",
+      example: "subtotal += item.preco * item.quantidade",
+    },
+    {
+      name: "Aplicar limite do desconto",
+      explanation: "A condição inclui o valor exato de R$ 100. O frete entra no total depois de calcular o desconto sobre o subtotal.",
+      example: "if (subtotal >= 100) { desconto = subtotal * 0.1 }",
+    },
+    {
+      name: "Arredondar para centavos",
+      explanation: "O resultado precisa ter duas casas decimais. Arredonde os valores calculados para representar centavos no retorno.",
+      example: "Number(valor.toFixed(2))",
+    },
+  ],
+  "encontrar-horarios-comuns": [
+    {
+      name: "Verificar presença nas duas listas",
+      explanation: "includes() verifica se um horário da primeira lista também aparece na segunda.",
+      example: "listaB.includes(horario)",
+    },
+    {
+      name: "Preservar ordem e evitar repetição",
+      explanation: "Percorra listaA na ordem recebida e só adicione um horário comum se ele ainda não estiver no resultado.",
+      example: "if (!resultado.includes(horario)) resultado.push(horario)",
+    },
+  ],
+  "identificar-numeros-ausentes": [
+    {
+      name: "Percorrer um intervalo inclusivo",
+      explanation: "O laço começa em inicio e também precisa analisar fim. Cada inteiro nesse intervalo é um candidato à saída.",
+      example: "for (let numero = inicio; numero <= fim; numero += 1) { /* verifica numero */ }",
+    },
+    {
+      name: "Conferir se o número está na lista",
+      explanation: "includes() permite verificar quais números do intervalo já aparecem nos dados recebidos.",
+      example: "lista.includes(numero)",
+    },
+    {
+      name: "Validar os limites",
+      explanation: "Os dois limites devem ser inteiros e inicio não pode ser maior que fim; não há uma regra que exija limites positivos.",
+      example: "Number.isInteger(inicio) && inicio <= fim",
+    },
+  ],
+  "validar-reserva-em-lote": [
+    {
+      name: "Validar cada quantidade",
+      explanation: "Cada reserva precisa ter quantidade inteira e positiva. Um único item inválido faz o lote inteiro ser recusado.",
+      example: "Number.isInteger(reserva.quantidade) && reserva.quantidade > 0",
+    },
+    {
+      name: "Somar as quantidades",
+      explanation: "Some as quantidades de todas as reservas antes de decidir se o lote inteiro cabe na capacidade.",
+      example: "reservas.reduce((total, reserva) => total + reserva.quantidade, 0)",
+    },
+    {
+      name: "Resultado booleano",
+      explanation: "A função aceita o lote somente quando as quantidades são válidas e o total não ultrapassa a capacidade.",
+      example: "reservasValidas && total <= capacidade",
+    },
+  ],
+  "calcular-pontos-fidelidade": [
+    {
+      name: "Validar pontos inteiros não negativos",
+      explanation: "Saldo, ganhos e resgate precisam ser inteiros e não podem ser negativos.",
+      example: "Number.isInteger(ganhos) && ganhos >= 0",
+    },
+    {
+      name: "Calcular saldo disponível",
+      explanation: "Some o saldo atual aos pontos ganhos antes de conferir se o resgate cabe. O resultado final não pode ficar abaixo de zero.",
+      example: "saldo + ganhos - resgate",
+    },
+    {
+      name: "Conferir limite do resgate",
+      explanation: "O resgate pode usar todo o saldo disponível, mas não pode ultrapassá-lo.",
+      example: "resgate <= saldo + ganhos",
+    },
+  ],
+  "saudacao-por-horario": [
+    {
+      name: "Ler e converter query param",
+      explanation: "req.query.hora chega como texto. Converta para número e valide que seja um inteiro entre 0 e 23.",
+      example: "const horaNumerica = Number(req.query.hora)",
+    },
+    {
+      name: "Separar faixas de horário",
+      explanation: "Use condições para distinguir manhã, tarde e noite. A faixa da noite atravessa a meia-noite: inclui horas a partir de 18 e até 4.",
+      example: "hora >= 18 || hora <= 4",
+    },
+    {
+      name: "Responder sucesso ou erro",
+      explanation: "Envie status 200 com o campo saudacao para uma hora válida e status 400 com erro para valor ausente ou inválido.",
+      example: "res.status(200).json({ saudacao: texto })",
+    },
+  ],
+  "buscar-tarefas-por-texto": [
+    {
+      name: "Normalizar texto de busca",
+      explanation: "trim() remove espaços das pontas e toLowerCase() permite comparar sem diferenciar maiúsculas e minúsculas.",
+      example: "q.trim().toLowerCase()",
+    },
+    {
+      name: "Busca parcial com filter()",
+      explanation: "includes() encontra o termo no meio do título. filter() devolve uma nova lista e não modifica tarefas.",
+      example: "tarefa.titulo.trim().toLowerCase().includes(busca)",
+    },
+    {
+      name: "Tratar busca vazia",
+      explanation: "Verifique se q existe e se sobra conteúdo depois de trim() antes de procurar; caso contrário, responda 400.",
+      example: 'typeof q === "string" && q.trim().length > 0',
+    },
+  ],
+  "paginar-listagem-tarefas": [
+    {
+      name: "Valores padrão da página",
+      explanation: "Quando pagina ou limite não são enviados, use os padrões do exercício: página 1 e limite 2.",
+      example: "const paginaAtual = Number(pagina || 1)",
+    },
+    {
+      name: "Validar parâmetros numéricos",
+      explanation: "Query params chegam como texto. Converta e confirme que página e limite são inteiros positivos antes de selecionar resultados.",
+      example: "Number.isInteger(limiteNumerico) && limiteNumerico > 0",
+    },
+    {
+      name: "Selecionar os resultados da página",
+      explanation: "slice() recorta uma parte do array sem alterá-lo. Calcule o início com base na página e no limite.",
+      example: "tarefas.slice(inicio, inicio + limiteNumerico)",
+    },
+  ],
+  "cadastrar-usuario-email-unico": [
+    {
+      name: "Validar campos do corpo",
+      explanation: "req.body fornece nome e email. Cada campo precisa ser texto e conter algo além de espaços nas pontas.",
+      example: 'typeof nome === "string" && nome.trim().length > 0',
+    },
+    {
+      name: "Comparar e-mails sem diferenciar caixa",
+      explanation: "O ambiente fornece o array usuarios, que pode já conter cadastros. Compare o e-mail recebido com os e-mails dessa lista sem diferenciar maiúsculas de minúsculas; não crie outro array.",
+      example: "usuario.email.toLowerCase() === email.toLowerCase()",
+    },
+    {
+      name: "Guardar e responder",
+      explanation: "Depois das validações, guarde no array fornecido o usuário com nome e e-mail como foram recebidos. Devolva esse mesmo usuário com status 201.",
+      example: "usuarios.push({ nome, email })",
+    },
+  ],
+  "criar-pedido-com-itens": [
+    {
+      name: "Validar uma lista de itens",
+      explanation: "O pedido exige ao menos um item. Para cada um, confira quantidade inteira positiva e produto correspondente.",
+      example: "Number.isInteger(item.quantidade) && item.quantidade > 0",
+    },
+    {
+      name: "Localizar produto e usar seu preço",
+      explanation: "find() localiza o produto pelo produtoId. O total usa o preço cadastrado multiplicado pela quantidade solicitada.",
+      example: "produtos.find((produto) => produto.id === item.produtoId)",
+    },
+    {
+      name: "Não alterar o estoque",
+      explanation: "Este exercício calcula e registra o pedido, mas o estoque deve permanecer igual. Leia o preço sem diminuir a propriedade estoque.",
+      example: "total += produto.preco * item.quantidade",
+    },
+  ],
+  "transicionar-status-pedido": [
+    {
+      name: "Ler o ID e o novo status",
+      explanation: "O ID vem como texto em req.params e o status desejado vem no corpo da requisição.",
+      example: "Number(req.params.id)  |  req.body.status",
+    },
+    {
+      name: "Validar transições permitidas",
+      explanation: "Compare o estado atual com o novo estado. Só aceite pendente para pago ou pago para enviado.",
+      example: 'pedido.status === "pendente" && novoStatus === "pago"',
+    },
+    {
+      name: "Atualizar após validar",
+      explanation: "Altere o status somente depois de encontrar o pedido e confirmar a transição; caso contrário, mantenha o objeto intacto.",
+      example: "pedido.status = novoStatus",
+    },
+  ],
+  "ajustar-estoque-produto": [
+    {
+      name: "Localizar o produto",
+      explanation: "Converta o ID da URL em número para procurar o produto pelo identificador numérico.",
+      example: "produtos.find((produto) => produto.id === id)",
+    },
+    {
+      name: "Validar operação e quantidade",
+      explanation: "Aceite somente entrada ou saida e uma quantidade inteira positiva antes de calcular o novo saldo.",
+      example: 'operacao === "entrada" || operacao === "saida"',
+    },
+    {
+      name: "Impedir saldo negativo",
+      explanation: "Uma saída só pode ser aplicada se houver unidades suficientes. Uma entrada soma a quantidade ao estoque atual.",
+      example: "produto.estoque - quantidade >= 0",
+    },
+  ],
+  "listar-pedidos-usuario": [
+    {
+      name: "Confirmar que o usuário existe",
+      explanation: "find() permite diferenciar um usuário ausente de um usuário válido que ainda não tem pedidos.",
+      example: "usuarios.find((usuario) => usuario.id === id)",
+    },
+    {
+      name: "Filtrar pedidos pelo proprietário",
+      explanation: "filter() cria a lista com pedidos cujo usuarioId corresponde ao ID solicitado, sem incluir pedidos de outras pessoas.",
+      example: "pedidos.filter((pedido) => pedido.usuarioId === id)",
+    },
+    {
+      name: "Distinguir 404 de lista vazia",
+      explanation: "Use 404 somente quando o usuário não existe. Para usuário existente sem pedidos, devolva [] com status 200.",
+      example: "return res.status(200).json(pedidosDoUsuario)",
+    },
+  ],
+  "validar-id-middleware": [
+    {
+      name: "Validar o ID recebido na URL",
+      explanation: "req.params.id chega como texto. Converta o valor e confira inteiro positivo; zero, decimal e texto não são aceitos.",
+      example: "Number.isInteger(id) && id > 0",
+    },
+    {
+      name: "Continuar ou encerrar o fluxo",
+      explanation: "No middleware, responda 400 se o ID for inválido. Para um ID válido, chame next() para a rota continuar.",
+      example: "if (valido) next()",
+    },
+  ],
+  "adicionar-favorito-usuario": [
+    {
+      name: "Validar os dois recursos",
+      explanation: "Antes de criar a relação, procure o usuário pelo ID da rota e o produto pelo produtoId do corpo.",
+      example: "usuarios.find((usuario) => usuario.id === usuarioId)",
+    },
+    {
+      name: "Evitar favorito duplicado",
+      explanation: "some() verifica se já existe uma relação com o mesmo usuário e produto.",
+      example: "favoritos.some((item) => item.usuarioId === usuarioId && item.produtoId === produtoId)",
+    },
+    {
+      name: "Registrar a relação",
+      explanation: "Depois das verificações, a relação associa os dois identificadores e pode ser adicionada à lista de favoritos.",
+      example: "favoritos.push({ usuarioId, produtoId })",
+    },
+  ],
+  "detectar-conflitos-agenda": [
+    {
+      name: "Comparar pares uma única vez",
+      explanation: "Use dois índices e inicie a segunda comparação depois do primeiro. Assim, cada par aparece uma vez e uma reserva não é comparada consigo mesma.",
+      example: "for (let j = i + 1; j < reservas.length; j += 1) { /* compara o par */ }",
+    },
+    {
+      name: "Conferir sobreposição de intervalos",
+      explanation: "Dois intervalos se sobrepõem quando cada um começa antes de o outro terminar. A comparação estrita deixa horários que só se encostam fora do conflito.",
+      example: "a.inicio < b.fim && b.inicio < a.fim",
+    },
+    {
+      name: "Devolver os IDs do par",
+      explanation: "Cada conflito deve ser representado pelos identificadores das duas reservas comparadas.",
+      example: "conflitos.push([a.id, b.id])",
+    },
+  ],
+  "consolidar-itens-carrinho": [
+    {
+      name: "reduce() para consolidar linhas",
+      explanation: "reduce() mantém um array acumulador. Para cada linha, procure o produto nele e atualize a quantidade ou inclua a primeira ocorrência.",
+      example: "resultado.find((atual) => atual.produtoId === item.produtoId)",
+    },
+    {
+      name: "Somar quantidades e conferir preço",
+      explanation: "Para um produto repetido, some a quantidade apenas se o preço for igual ao da primeira linha; preços divergentes invalidam o carrinho.",
+      example: "itemExistente.quantidade += item.quantidade",
+    },
+    {
+      name: "Preservar a lista original",
+      explanation: "Monte novos registros no array de saída em vez de alterar diretamente as linhas recebidas.",
+      example: "resultado.push({ produtoId, quantidade, preco })",
+    },
+  ],
+  "agrupar-vendas-por-cliente": [
+    {
+      name: "Acumulador de vendas por cliente",
+      explanation: "Ao percorrer as vendas com reduce(), mantenha um resumo por cliente no acumulador e atualize-o a cada nova venda.",
+      example: "resumo.quantidade += 1",
+    },
+    {
+      name: "Acumular quantidade e valor",
+      explanation: "Cada venda aumenta em um a quantidade e soma seu valor ao total daquele cliente.",
+      example: "resumo.total += venda.valor",
+    },
+    {
+      name: "Comparar o total com a meta",
+      explanation: "A meta é alcançada também quando o total é exatamente igual a ela.",
+      example: "resumo.total >= meta",
+    },
+  ],
+  "distribuir-estoque-entre-pedidos": [
+    {
+      name: "Ordenar por prioridade",
+      explanation: "Prioridade numérica menor vem primeiro. Em empate, mantenha a ordem original dos pedidos.",
+      example: "[...pedidos].sort((a, b) => a.prioridade - b.prioridade)",
+    },
+    {
+      name: "Alocar o pedido por inteiro",
+      explanation: "Compare a quantidade solicitada com o estoque restante. Só desconte o pedido completo quando houver saldo suficiente.",
+      example: "if (pedido.quantidade <= estoqueRestante) { /* atende o pedido */ }",
+    },
+    {
+      name: "Preservar entradas e montar o retorno",
+      explanation: "Classifique IDs atendidos e recusados e devolva o saldo restante sem modificar o array de pedidos recebido.",
+      example: "{ atendidos, recusados, estoqueRestante }",
+    },
+  ],
+  "ordenar-rotas-estaticas-dinamicas": [
+    {
+      name: "Ordem de registro das rotas",
+      explanation: "Registre primeiro o caminho específico /produtos/ativos. Uma rota dinâmica como /produtos/:id pode capturar esse trecho se vier antes.",
+      example: 'app.get("/produtos/ativos", handler)',
+    },
+    {
+      name: "Ler e validar o parâmetro",
+      explanation: "Na rota dinâmica, req.params.id chega como texto. Converta e aceite somente inteiro positivo.",
+      example: "Number.isInteger(id) && id > 0",
+    },
+    {
+      name: "Diferenciar respostas",
+      explanation: "A rota estática devolve o indicador ativos; a dinâmica devolve o ID numérico ou status 400 para ID inválido.",
+      example: "res.status(200).json({ id })",
+    },
+  ],
+  "listar-produtos-com-filtros-combinados": [
+    {
+      name: "Aplicar filtros em conjunto",
+      explanation: "filter() permite manter somente produtos que atendam simultaneamente aos critérios enviados, como categoria e preço máximo.",
+      example: "produto.categoria === categoria && produto.preco <= precoMax",
+    },
+    {
+      name: "Ordenar por preço sem alterar a fonte",
+      explanation: "Quando ordem=preco, compare os valores do menor para o maior. Como sort() altera o array, ordene uma cópia dos resultados filtrados.",
+      example: "[...resultados].sort((a, b) => a.preco - b.preco)",
+    },
+    {
+      name: "Paginar resultados filtrados",
+      explanation: "Selecione a página depois de filtrar e ordenar. slice() recebe o início e o fim sem modificar a lista.",
+      example: "resultados.slice(inicio, inicio + limite)",
+    },
+  ],
+  "middleware-rota-nao-encontrada": [
+    {
+      name: "Middleware final",
+      explanation: "Um middleware registrado depois das rotas recebe as requisições que não foram encerradas por uma rota anterior.",
+      example: "app.use((req, res, next) => { /* fallback */ })",
+    },
+    {
+      name: "Encerrar com resposta 404",
+      explanation: "Para um caminho desconhecido, envie status 404 e o JSON definido no exercício. A rota /status deve responder antes de chegar ao fallback.",
+      example: 'res.status(404).json({ erro: "Rota não encontrada" })',
+    },
+  ],
+  "middleware-tratamento-erros": [
+    {
+      name: "Encaminhar uma falha",
+      explanation: "next(error) interrompe o fluxo normal e encaminha o erro para um middleware de erro registrado no Express.",
+      example: 'next(new Error("Falha de teste"))',
+    },
+    {
+      name: "Assinatura do middleware de erro",
+      explanation: "O primeiro parâmetro é o erro. A função recebe também req, res e next e deve responder com a mensagem do erro.",
+      example: "app.use((err, req, res, next) => { /* resposta */ })",
+    },
+    {
+      name: "Responder erro do servidor",
+      explanation: "O cenário pede status 500 para a falha encaminhada; a rota normal /status continua com sua resposta 200.",
+      example: "res.status(500).json({ erro: err.message })",
+    },
+  ],
+  "middleware-chave-acesso": [
+    {
+      name: "Ler cabeçalho da requisição",
+      explanation: "Os cabeçalhos ficam em req.headers. Neste exercício, a chave é consultada pelo nome x-chave.",
+      example: 'req.headers["x-chave"]',
+    },
+    {
+      name: "Autorizar ou encerrar",
+      explanation: "Quando a chave não corresponder ao valor solicitado, responda 401. Só a chave correta deve permitir que o fluxo continue.",
+      example: 'const autorizado = chave === "estudo-123"',
+    },
+    {
+      name: "Usar middleware na rota",
+      explanation: "Passe o middleware antes do handler final para que ele possa bloquear o pedido ou chamar next().",
+      example: 'app.get("/relatorio", verificarChave, handler)',
+    },
+  ],
+  "adicionar-item-a-pedido": [
+    {
+      name: "Localizar pedido e produto",
+      explanation: "Converta o ID da rota e procure os dois registros antes de atualizar o pedido.",
+      example: "pedidos.find((pedido) => pedido.id === id)",
+    },
+    {
+      name: "Atualizar ou incluir a linha",
+      explanation: "Se produtoId já estiver nos itens, some a nova quantidade; caso contrário, adicione uma linha com os dados do produto.",
+      example: "linha.quantidade += quantidade",
+    },
+    {
+      name: "Recalcular sem mexer no estoque",
+      explanation: "O total deve refletir todas as quantidades e preços do pedido. Este exercício não desconta estoque.",
+      example: "total += item.quantidade * item.preco",
+    },
+  ],
+  "impedir-remocao-produto-com-pedido-ativo": [
+    {
+      name: "Verificar pedidos ativos",
+      explanation: "some() pode verificar se existe pedido pendente ou pago que contenha o produto antes de permitir sua remoção.",
+      example: 'pedido.status === "pendente" || pedido.status === "pago"',
+    },
+    {
+      name: "Procurar o produto nos itens",
+      explanation: "Cada pedido contém uma lista de itens. A remoção deve ser bloqueada quando um deles tiver o produtoId solicitado.",
+      example: "pedido.itens.some((item) => item.produtoId === id)",
+    },
+    {
+      name: "Remover somente após as validações",
+      explanation: "Localize a posição do produto e altere a lista apenas quando não houver vínculo ativo; produto ausente responde 404.",
+      example: "produtos.splice(indice, 1)",
+    },
+  ],
+  "cancelar-pedido-restaurando-estoque": [
+    {
+      name: "Validar estado antes da alteração",
+      explanation: "Somente um pedido pendente pode ser cancelado. Faça essa verificação antes de atualizar pedido ou produtos.",
+      example: 'pedido.status === "pendente"',
+    },
+    {
+      name: "Restaurar unidades dos itens",
+      explanation: "Para cada item do pedido, localize o produto correspondente e some a quantidade reservada ao estoque.",
+      example: "produto.estoque += item.quantidade",
+    },
+    {
+      name: "Impedir restauração repetida",
+      explanation: "Depois de cancelar, o pedido deixa de ser pendente. Essa mudança de estado evita que uma nova tentativa devolva as unidades outra vez.",
+      example: 'pedido.status = "cancelado"',
+    },
+  ],
+  "finalizar-compra-estoque-atomico": [
+    {
+      name: "Validar a compra inteira primeiro",
+      explanation: "Confira todos os produtos, quantidades e saldos antes de alterar qualquer estoque. Uma falha deve deixar todos os dados intactos.",
+      example: "itens.every((item) => Number.isInteger(item.quantidade) && item.quantidade > 0)",
+    },
+    {
+      name: "Atualizar somente após a validação",
+      explanation: "Separe a etapa de conferência da etapa de baixa. Só percorra os itens para descontar estoque quando todos forem válidos.",
+      example: "produto.estoque -= item.quantidade",
+    },
+    {
+      name: "Calcular o total da compra",
+      explanation: "O total soma o preço cadastrado de cada produto multiplicado pela quantidade comprada.",
+      example: "total += produto.preco * item.quantidade",
+    },
+  ],
 };
 
 const addedChallengeSpecs = [
@@ -759,6 +1303,8 @@ const addedChallengeSpecs = [
       { name: "soma os subtotais", args: [[{ preco: 10, quantidade: 2 }, { preco: 3.5, quantidade: 4 }]], expected: 34 },
       { name: "lista vazia totaliza zero", args: [[]], expected: 0 },
       { name: "rejeita preço negativo", args: [[{ preco: -1, quantidade: 2 }]], expected: null },
+      { name: "rejeita quantidade negativa", args: [[{ preco: 10, quantidade: -1 }]], expected: null },
+      { name: "rejeita preço que não é número", args: [[{ preco: "10", quantidade: 1 }]], expected: null },
     ],
   },
   {
@@ -777,6 +1323,7 @@ const addedChallengeSpecs = [
       { name: "inclui o limite da recuperação", args: [50], expected: "recuperacao" },
       { name: "inclui o limite da aprovação", args: [70], expected: "aprovado" },
       { name: "rejeita nota fora da escala", args: [101], expected: null },
+      { name: "rejeita nota decimal", args: [69.5], expected: null },
     ],
   },
   {
@@ -794,6 +1341,7 @@ const addedChallengeSpecs = [
       { name: "converte uma duração com resto", args: [125], expected: { minutos: 2, segundos: 5 } },
       { name: "converte zero", args: [0], expected: { minutos: 0, segundos: 0 } },
       { name: "rejeita segundos negativos", args: [-1], expected: null },
+      { name: "rejeita segundos decimais", args: [1.5], expected: null },
     ],
   },
   {
@@ -810,6 +1358,7 @@ const addedChallengeSpecs = [
     functions: ["contarOcorrencias"],
     cases: [
       { name: "conta valores repetidos", args: [[2, 1, 2, 2], 2], expected: 3 },
+      { name: "distingue número de texto", args: [[2, "2", 2], "2"], expected: 1 },
       { name: "retorna zero quando não encontra", args: [[1, 3], 2], expected: 0 },
       { name: "lista vazia não tem ocorrências", args: [[], "x"], expected: 0 },
       { name: "rejeita entrada que não é lista", args: ["2,2", 2], expected: null },
@@ -827,10 +1376,11 @@ const addedChallengeSpecs = [
     extra: "Confira se a lista original mantém a mesma ordem depois da chamada.",
     functions: ["menorValor"],
     cases: [
-      { name: "encontra o menor entre valores positivos e negativos", args: [[5, -2, 8, 0]], expected: -2 },
+      { name: "encontra o menor sem alterar a ordem da lista", args: [[5, -2, 8, 0]], expected: -2, expectedArgs: [[5, -2, 8, 0]] },
       { name: "aceita um único valor", args: [[7]], expected: 7 },
       { name: "retorna null para lista vazia", args: [[]], expected: null },
       { name: "rejeita elemento que não é número", args: [[2, "1"]], expected: null },
+      { name: "rejeita entrada que não é lista", args: ["2,1"], expected: null },
     ],
   },
   {
@@ -850,6 +1400,7 @@ const addedChallengeSpecs = [
       { name: "separa sem mudar a ordem relativa", args: [[3, 2, -4, 5, 0]], expected: { pares: [2, -4, 0], impares: [3, 5] } },
       { name: "devolve grupos vazios para lista vazia", args: [[]], expected: { pares: [], impares: [] } },
       { name: "rejeita valor não inteiro", args: [[2, 1.5]], expected: null },
+      { name: "rejeita entrada que não é lista", args: ["2,3"], expected: null },
     ],
   },
   {
@@ -872,7 +1423,7 @@ const addedChallengeSpecs = [
   {
     id: "consolidar-estoque-depositos", category: "logica", difficulty: "medio",
     title: "Consolidar estoque de depósitos", subtitle: "Agrupamento e soma",
-    description: "Implemente consolidarEstoque(depositos), recebendo uma lista de listas de produtos { codigo, quantidade }. Devolva um array com um item por código e o total somado. Preserve a ordem da primeira ocorrência e devolva null se um código ou quantidade for inválido.",
+    description: "Implemente consolidarEstoque(depositos), recebendo uma lista de listas de produtos { codigo, quantidade }. codigo deve ser texto com conteúdo e quantidade, número finito não negativo. Devolva um array com um item por código e o total somado, preservando a ordem da primeira ocorrência; dados inválidos resultam em null.",
     goalKeys: ["arrays", "objects", "reduce"],
     starter: `function consolidarEstoque(depositos) {
   // Agrupe por codigo e some quantidade.
@@ -884,6 +1435,8 @@ const addedChallengeSpecs = [
       { name: "soma o mesmo código entre depósitos", args: [[[{ codigo: "A", quantidade: 2 }], [{ codigo: "A", quantidade: 3 }, { codigo: "B", quantidade: 1 }]]], expected: [{ codigo: "A", quantidade: 5 }, { codigo: "B", quantidade: 1 }] },
       { name: "aceita depósitos vazios", args: [[[], []]], expected: [] },
       { name: "rejeita quantidade negativa", args: [[[{ codigo: "A", quantidade: -1 }]]], expected: null },
+      { name: "rejeita quantidade que não é número", args: [[[{ codigo: "A", quantidade: "2" }]]], expected: null },
+      { name: "rejeita código sem conteúdo", args: [[[{ codigo: "   ", quantidade: 2 }]]], expected: null },
     ],
   },
   {
@@ -919,6 +1472,8 @@ const addedChallengeSpecs = [
       { name: "aceita lista vazia", args: [[]], expected: [] },
       { name: "não altera a ordem do array original", args: [[{ nome: "Ana", vitorias: 1, pontos: 2 }, { nome: "Bia", vitorias: 2, pontos: 1 }]], expected: [{ nome: "Bia", vitorias: 2, pontos: 1 }, { nome: "Ana", vitorias: 1, pontos: 2 }], expectedArgs: [[{ nome: "Ana", vitorias: 1, pontos: 2 }, { nome: "Bia", vitorias: 2, pontos: 1 }]] },
       { name: "rejeita pontuação inválida", args: [[{ nome: "Ana", vitorias: 1, pontos: -1 }]], expected: null },
+      { name: "rejeita nome sem conteúdo", args: [[{ nome: "  ", vitorias: 1, pontos: 2 }]], expected: null },
+      { name: "rejeita vitórias que não são inteiras", args: [[{ nome: "Ana", vitorias: 1.5, pontos: 2 }]], expected: null },
     ],
   },
   {
@@ -953,6 +1508,7 @@ const addedChallengeSpecs = [
       { name: "retorna horários comuns uma única vez", args: [["09:00", "10:00", "09:00", "11:00"], ["09:00", "11:00"]], expected: ["09:00", "11:00"] },
       { name: "retorna lista vazia sem coincidências", args: [["09:00"], ["10:00"]], expected: [] },
       { name: "rejeita entrada que não é lista", args: ["09:00", []], expected: null },
+      { name: "rejeita horário que não é texto", args: [["09:00", 10], ["09:00"]], expected: null },
     ],
   },
   {
@@ -975,7 +1531,7 @@ const addedChallengeSpecs = [
   {
     id: "validar-reserva-em-lote", category: "logica", difficulty: "medio",
     title: "Validar reservas em lote", subtitle: "Capacidade e validação integral",
-    description: "Implemente validarReservas(reservas, capacidade). Devolva true somente se cada reserva tiver quantidade inteira positiva e a soma não exceder a capacidade. Devolva false para lote inválido, excesso ou lista vazia quando a capacidade também for inválida.",
+    description: "Implemente validarReservas(reservas, capacidade). Devolva true somente para uma lista não vazia, capacidade inteira não negativa e quantidades inteiras positivas cuja soma não exceda a capacidade. Qualquer condição inválida resulta em false.",
     goalKeys: ["arrays", "numbers", "conditions", "reduce"],
     starter: `function validarReservas(reservas, capacidade) {
   // Verifique cada quantidade e a soma antes de aceitar.
@@ -987,6 +1543,8 @@ const addedChallengeSpecs = [
       { name: "aceita soma exatamente igual à capacidade", args: [[{ quantidade: 2 }, { quantidade: 3 }], 5], expected: true },
       { name: "rejeita soma acima da capacidade", args: [[{ quantidade: 3 }, { quantidade: 3 }], 5], expected: false },
       { name: "rejeita quantidade zero", args: [[{ quantidade: 0 }], 5], expected: false },
+      { name: "rejeita lote vazio", args: [[], 5], expected: false },
+      { name: "rejeita capacidade negativa", args: [[{ quantidade: 1 }], -1], expected: false },
     ],
   },
   {
@@ -1019,6 +1577,11 @@ const addedChallengeSpecs = [
     extra: "Teste as horas 4, 5, 11, 12, 17, 18 e também hora ausente.",
     cases: [
       { name: "responde bom dia", method: "GET", path: "/saudacao", query: { hora: "9" }, expectedStatus: 200, expectedBody: { saudacao: "bom dia" } },
+      { name: "inclui o início da manhã", method: "GET", path: "/saudacao", query: { hora: "5" }, expectedStatus: 200, expectedBody: { saudacao: "bom dia" } },
+      { name: "inclui o fim da manhã", method: "GET", path: "/saudacao", query: { hora: "11" }, expectedStatus: 200, expectedBody: { saudacao: "bom dia" } },
+      { name: "inclui o início da tarde", method: "GET", path: "/saudacao", query: { hora: "12" }, expectedStatus: 200, expectedBody: { saudacao: "boa tarde" } },
+      { name: "inclui o fim da tarde", method: "GET", path: "/saudacao", query: { hora: "17" }, expectedStatus: 200, expectedBody: { saudacao: "boa tarde" } },
+      { name: "inclui o início da noite", method: "GET", path: "/saudacao", query: { hora: "18" }, expectedStatus: 200, expectedBody: { saudacao: "boa noite" } },
       { name: "responde boa noite na virada do dia", method: "GET", path: "/saudacao", query: { hora: "4" }, expectedStatus: 200, expectedBody: { saudacao: "boa noite" } },
       { name: "rejeita hora fora da faixa", method: "GET", path: "/saudacao", query: { hora: "24" }, expectedStatus: 400, expectedBody: { erro: "Hora inválida" } },
       { name: "rejeita hora ausente", method: "GET", path: "/saudacao", expectedStatus: 400, expectedBody: { erro: "Hora inválida" } },
@@ -1038,6 +1601,7 @@ const addedChallengeSpecs = [
     cases: [
       { name: "busca sem diferenciar maiúsculas", method: "GET", path: "/tarefas/busca", query: { q: "  NODE " }, expectedStatus: 200, expectedBody: [{ id: 1, titulo: "Estudar Node.js", concluida: false }] },
       { name: "retorna lista vazia sem correspondência", method: "GET", path: "/tarefas/busca", query: { q: "Python" }, expectedStatus: 200, expectedBody: [] },
+      { name: "rejeita parâmetro de busca ausente", method: "GET", path: "/tarefas/busca", expectedStatus: 400, expectedBody: { erro: "Busca obrigatória" } },
       { name: "rejeita busca em branco", method: "GET", path: "/tarefas/busca", query: { q: "   " }, expectedStatus: 400, expectedBody: { erro: "Busca obrigatória" } },
     ],
   },
@@ -1055,24 +1619,31 @@ const addedChallengeSpecs = [
     cases: [
       { name: "retorna primeira página com limite padrão", method: "GET", path: "/tarefas", expectedStatus: 200, expectedBody: { pagina: 1, limite: 2, resultados: [{ id: 1, titulo: "Estudar Node.js", concluida: false }, { id: 2, titulo: "Revisar JavaScript", concluida: true }] } },
       { name: "retorna página seguinte", method: "GET", path: "/tarefas", query: { pagina: "2", limite: "1" }, expectedStatus: 200, expectedBody: { pagina: 2, limite: 1, resultados: [{ id: 2, titulo: "Revisar JavaScript", concluida: true }] } },
+      { name: "devolve lista vazia para página além do fim", method: "GET", path: "/tarefas", query: { pagina: "3", limite: "1" }, expectedStatus: 200, expectedBody: { pagina: 3, limite: 1, resultados: [] } },
       { name: "rejeita página zero", method: "GET", path: "/tarefas", query: { pagina: "0" }, expectedStatus: 400, expectedBody: { erro: "Paginação inválida" } },
+      { name: "rejeita limite não inteiro", method: "GET", path: "/tarefas", query: { limite: "1.5" }, expectedStatus: 400, expectedBody: { erro: "Paginação inválida" } },
     ],
   },
   {
     id: "cadastrar-usuario-email-unico", category: "api", difficulty: "medio",
     title: "Cadastrar usuário com e-mail único", subtitle: "Validação de body e duplicidade",
-    description: "Crie POST /usuarios recebendo nome e email em req.body. Ambos devem ser textos não vazios; emails não podem se repetir, sem diferenciar maiúsculas/minúsculas. Use o array usuarios e responda 400 para dados inválidos/duplicados ou 201 com o novo usuário.",
+    description: "Crie POST /usuarios recebendo nome e email em req.body. O array usuarios já é fornecido pelo ambiente de testes e pode conter cadastros existentes; use esse array sem redeclará-lo. Valide os campos, compare os e-mails sem diferenciar maiúsculas/minúsculas e siga exatamente os formatos de resposta especificados.",
     goalKeys: ["express", "body", "strings", "status"],
     starter: `app.post("/usuarios", (req, res) => {
   const { nome, email } = req.body;
-  // Confira os campos antes de cadastrar.
+  // O ambiente de testes fornece usuarios; use esse array sem redeclará-lo.
   ???
 });`,
     extra: "Rejeite e-mails duplicados mesmo quando a caixa das letras for diferente.",
     cases: [
       { name: "cadastra usuário válido", method: "POST", path: "/usuarios", body: { nome: "Bia", email: "bia@example.com" }, data: { usuarios: [] }, expectedStatus: 201, expectedBody: { nome: "Bia", email: "bia@example.com" }, expectedState: { usuarios: [{ nome: "Bia", email: "bia@example.com" }] } },
-      { name: "rejeita e-mail duplicado sem diferenciar caixa", method: "POST", path: "/usuarios", body: { nome: "Bia", email: "BIA@example.com" }, data: { usuarios: [{ nome: "Ana", email: "bia@example.com" }] }, expectedStatus: 400, expectedBody: { erro: "E-mail inválido ou já cadastrado" } },
-      { name: "rejeita nome ausente", method: "POST", path: "/usuarios", body: { email: "bia@example.com" }, data: { usuarios: [] }, expectedStatus: 400, expectedBody: { erro: "E-mail inválido ou já cadastrado" } },
+      { name: "rejeita e-mail duplicado sem diferenciar caixa", method: "POST", path: "/usuarios", body: { nome: "Bia", email: "BIA@example.com" }, data: { usuarios: [{ nome: "Ana", email: "bia@example.com" }] }, expectedStatus: 400, expectedBody: { erro: "E-mail inválido ou já cadastrado" }, expectedState: { usuarios: [{ nome: "Ana", email: "bia@example.com" }] } },
+      { name: "rejeita nome ausente", method: "POST", path: "/usuarios", body: { email: "bia@example.com" }, data: { usuarios: [] }, expectedStatus: 400, expectedBody: { erro: "E-mail inválido ou já cadastrado" }, expectedState: { usuarios: [] } },
+      { name: "rejeita nome composto por espaços", method: "POST", path: "/usuarios", body: { nome: "   ", email: "bia@example.com" }, data: { usuarios: [] }, expectedStatus: 400, expectedBody: { erro: "E-mail inválido ou já cadastrado" }, expectedState: { usuarios: [] } },
+      { name: "rejeita e-mail ausente", method: "POST", path: "/usuarios", body: { nome: "Bia" }, data: { usuarios: [] }, expectedStatus: 400, expectedBody: { erro: "E-mail inválido ou já cadastrado" }, expectedState: { usuarios: [] } },
+      { name: "rejeita e-mail composto por espaços", method: "POST", path: "/usuarios", body: { nome: "Bia", email: "   " }, data: { usuarios: [] }, expectedStatus: 400, expectedBody: { erro: "E-mail inválido ou já cadastrado" }, expectedState: { usuarios: [] } },
+      { name: "rejeita nome que não é texto", method: "POST", path: "/usuarios", body: { nome: 42, email: "bia@example.com" }, data: { usuarios: [] }, expectedStatus: 400, expectedBody: { erro: "E-mail inválido ou já cadastrado" }, expectedState: { usuarios: [] } },
+      { name: "rejeita e-mail que não é texto", method: "POST", path: "/usuarios", body: { nome: "Bia", email: 42 }, data: { usuarios: [] }, expectedStatus: 400, expectedBody: { erro: "E-mail inválido ou já cadastrado" }, expectedState: { usuarios: [] } },
     ],
   },
   {
@@ -1087,9 +1658,10 @@ const addedChallengeSpecs = [
 });`,
     extra: "Teste mais de um item e confirme que produtos[0].estoque continua igual.",
     cases: [
-      { name: "calcula total de vários itens", method: "POST", path: "/pedidos", body: { itens: [{ produtoId: 1, quantidade: 2 }, { produtoId: 2, quantidade: 1 }] }, data: { produtos: [{ id: 1, preco: 10, estoque: 5 }, { id: 2, preco: 3, estoque: 2 }] }, expectedStatus: 201, expectedBody: { itens: [{ produtoId: 1, quantidade: 2 }, { produtoId: 2, quantidade: 1 }], total: 23 }, expectedState: { produtos: [{ id: 1, preco: 10, estoque: 5 }, { id: 2, preco: 3, estoque: 2 }] } },
-      { name: "rejeita produto inexistente", method: "POST", path: "/pedidos", body: { itens: [{ produtoId: 99, quantidade: 1 }] }, data: { produtos: [{ id: 1, preco: 10, estoque: 5 }] }, expectedStatus: 400, expectedBody: { erro: "Itens inválidos" } },
-      { name: "rejeita quantidade zero", method: "POST", path: "/pedidos", body: { itens: [{ produtoId: 1, quantidade: 0 }] }, data: { produtos: [{ id: 1, preco: 10, estoque: 5 }] }, expectedStatus: 400, expectedBody: { erro: "Itens inválidos" } },
+      { name: "calcula total e registra pedido sem alterar estoque", method: "POST", path: "/pedidos", body: { itens: [{ produtoId: 1, quantidade: 2 }, { produtoId: 2, quantidade: 1 }] }, data: { produtos: [{ id: 1, preco: 10, estoque: 5 }, { id: 2, preco: 3, estoque: 2 }], pedidos: [] }, expectedStatus: 201, expectedBody: { itens: [{ produtoId: 1, quantidade: 2 }, { produtoId: 2, quantidade: 1 }], total: 23 }, expectedState: { produtos: [{ id: 1, preco: 10, estoque: 5 }, { id: 2, preco: 3, estoque: 2 }], pedidos: [{ itens: [{ produtoId: 1, quantidade: 2 }, { produtoId: 2, quantidade: 1 }], total: 23 }] } },
+      { name: "rejeita lista vazia sem registrar pedido", method: "POST", path: "/pedidos", body: { itens: [] }, data: { produtos: [], pedidos: [] }, expectedStatus: 400, expectedBody: { erro: "Itens inválidos" }, expectedState: { produtos: [], pedidos: [] } },
+      { name: "rejeita produto inexistente sem registrar pedido", method: "POST", path: "/pedidos", body: { itens: [{ produtoId: 99, quantidade: 1 }] }, data: { produtos: [{ id: 1, preco: 10, estoque: 5 }], pedidos: [] }, expectedStatus: 400, expectedBody: { erro: "Itens inválidos" }, expectedState: { produtos: [{ id: 1, preco: 10, estoque: 5 }], pedidos: [] } },
+      { name: "rejeita quantidade zero sem registrar pedido", method: "POST", path: "/pedidos", body: { itens: [{ produtoId: 1, quantidade: 0 }] }, data: { produtos: [{ id: 1, preco: 10, estoque: 5 }], pedidos: [] }, expectedStatus: 400, expectedBody: { erro: "Itens inválidos" }, expectedState: { produtos: [{ id: 1, preco: 10, estoque: 5 }], pedidos: [] } },
     ],
   },
   {
@@ -1106,8 +1678,10 @@ const addedChallengeSpecs = [
     extra: "Teste também a tentativa de voltar de enviado para pago.",
     cases: [
       { name: "avança pedido pendente para pago", method: "PATCH", path: "/pedidos/1/status", body: { status: "pago" }, data: { pedidos: [{ id: 1, status: "pendente" }] }, expectedStatus: 200, expectedBody: { id: 1, status: "pago" }, expectedState: { pedidos: [{ id: 1, status: "pago" }] } },
-      { name: "rejeita transição não permitida", method: "PATCH", path: "/pedidos/1/status", body: { status: "enviado" }, data: { pedidos: [{ id: 1, status: "pendente" }] }, expectedStatus: 400, expectedBody: { erro: "Transição inválida" } },
-      { name: "retorna 404 para pedido ausente", method: "PATCH", path: "/pedidos/9/status", body: { status: "pago" }, data: { pedidos: [] }, expectedStatus: 404, expectedBody: { erro: "Pedido não encontrado" } },
+      { name: "avança pedido pago para enviado", method: "PATCH", path: "/pedidos/1/status", body: { status: "enviado" }, data: { pedidos: [{ id: 1, status: "pago" }] }, expectedStatus: 200, expectedBody: { id: 1, status: "enviado" }, expectedState: { pedidos: [{ id: 1, status: "enviado" }] } },
+      { name: "rejeita transição não permitida sem alterar pedido", method: "PATCH", path: "/pedidos/1/status", body: { status: "enviado" }, data: { pedidos: [{ id: 1, status: "pendente" }] }, expectedStatus: 400, expectedBody: { erro: "Transição inválida" }, expectedState: { pedidos: [{ id: 1, status: "pendente" }] } },
+      { name: "rejeita retorno de enviado para pago sem alterar pedido", method: "PATCH", path: "/pedidos/1/status", body: { status: "pago" }, data: { pedidos: [{ id: 1, status: "enviado" }] }, expectedStatus: 400, expectedBody: { erro: "Transição inválida" }, expectedState: { pedidos: [{ id: 1, status: "enviado" }] } },
+      { name: "retorna 404 para pedido ausente sem alterar a lista", method: "PATCH", path: "/pedidos/9/status", body: { status: "pago" }, data: { pedidos: [] }, expectedStatus: 404, expectedBody: { erro: "Pedido não encontrado" }, expectedState: { pedidos: [] } },
     ],
   },
   {
@@ -1123,9 +1697,11 @@ const addedChallengeSpecs = [
 });`,
     extra: "Teste entrada, saída que zera o saldo e saída maior que o estoque.",
     cases: [
-      { name: "adiciona unidades ao estoque", method: "PATCH", path: "/produtos/1/estoque", body: { operacao: "entrada", quantidade: 3 }, data: { produtos: [{ id: 1, estoque: 2 }] }, expectedStatus: 200, expectedBody: { id: 1, estoque: 5 } },
-      { name: "rejeita saída que deixaria estoque negativo", method: "PATCH", path: "/produtos/1/estoque", body: { operacao: "saida", quantidade: 3 }, data: { produtos: [{ id: 1, estoque: 2 }] }, expectedStatus: 400, expectedBody: { erro: "Ajuste inválido" } },
-      { name: "retorna 404 para produto ausente", method: "PATCH", path: "/produtos/9/estoque", body: { operacao: "entrada", quantidade: 1 }, data: { produtos: [] }, expectedStatus: 404, expectedBody: { erro: "Produto não encontrado" } },
+      { name: "adiciona unidades ao estoque", method: "PATCH", path: "/produtos/1/estoque", body: { operacao: "entrada", quantidade: 3 }, data: { produtos: [{ id: 1, estoque: 2 }] }, expectedStatus: 200, expectedBody: { id: 1, estoque: 5 }, expectedState: { produtos: [{ id: 1, estoque: 5 }] } },
+      { name: "retira unidades até zerar o estoque", method: "PATCH", path: "/produtos/1/estoque", body: { operacao: "saida", quantidade: 2 }, data: { produtos: [{ id: 1, estoque: 2 }] }, expectedStatus: 200, expectedBody: { id: 1, estoque: 0 }, expectedState: { produtos: [{ id: 1, estoque: 0 }] } },
+      { name: "rejeita saída que deixaria estoque negativo sem alterar saldo", method: "PATCH", path: "/produtos/1/estoque", body: { operacao: "saida", quantidade: 3 }, data: { produtos: [{ id: 1, estoque: 2 }] }, expectedStatus: 400, expectedBody: { erro: "Ajuste inválido" }, expectedState: { produtos: [{ id: 1, estoque: 2 }] } },
+      { name: "rejeita quantidade decimal sem alterar saldo", method: "PATCH", path: "/produtos/1/estoque", body: { operacao: "entrada", quantidade: 1.5 }, data: { produtos: [{ id: 1, estoque: 2 }] }, expectedStatus: 400, expectedBody: { erro: "Ajuste inválido" }, expectedState: { produtos: [{ id: 1, estoque: 2 }] } },
+      { name: "retorna 404 para produto ausente", method: "PATCH", path: "/produtos/9/estoque", body: { operacao: "entrada", quantidade: 1 }, data: { produtos: [] }, expectedStatus: 404, expectedBody: { erro: "Produto não encontrado" }, expectedState: { produtos: [] } },
     ],
   },
   {
@@ -1162,6 +1738,7 @@ app.get("/itens/:id", validarId, (req, res) => {
     cases: [
       { name: "continua para a rota com ID positivo", method: "GET", path: "/itens/4", expectedStatus: 200, expectedBody: { id: 4 } },
       { name: "rejeita ID zero", method: "GET", path: "/itens/0", expectedStatus: 400, expectedBody: { erro: "ID inválido" } },
+      { name: "rejeita ID negativo", method: "GET", path: "/itens/-2", expectedStatus: 400, expectedBody: { erro: "ID inválido" } },
       { name: "rejeita ID que não é número inteiro", method: "GET", path: "/itens/abc", expectedStatus: 400, expectedBody: { erro: "ID inválido" } },
     ],
   },
@@ -1179,8 +1756,10 @@ app.get("/itens/:id", validarId, (req, res) => {
     extra: "Teste produto já favoritado, usuário inexistente e produto inexistente.",
     cases: [
       { name: "cria favorito válido", method: "POST", path: "/usuarios/1/favoritos", body: { produtoId: 3 }, data: { usuarios: [{ id: 1 }], produtos: [{ id: 3 }], favoritos: [] }, expectedStatus: 201, expectedBody: { usuarioId: 1, produtoId: 3 }, expectedState: { favoritos: [{ usuarioId: 1, produtoId: 3 }] } },
-      { name: "rejeita favorito duplicado", method: "POST", path: "/usuarios/1/favoritos", body: { produtoId: 3 }, data: { usuarios: [{ id: 1 }], produtos: [{ id: 3 }], favoritos: [{ usuarioId: 1, produtoId: 3 }] }, expectedStatus: 400, expectedBody: { erro: "Favorito já existe" } },
-      { name: "retorna 404 para produto inexistente", method: "POST", path: "/usuarios/1/favoritos", body: { produtoId: 9 }, data: { usuarios: [{ id: 1 }], produtos: [], favoritos: [] }, expectedStatus: 404, expectedBody: { erro: "Usuário ou produto não encontrado" } },
+      { name: "rejeita favorito duplicado sem alterar a lista", method: "POST", path: "/usuarios/1/favoritos", body: { produtoId: 3 }, data: { usuarios: [{ id: 1 }], produtos: [{ id: 3 }], favoritos: [{ usuarioId: 1, produtoId: 3 }] }, expectedStatus: 400, expectedBody: { erro: "Favorito já existe" }, expectedState: { favoritos: [{ usuarioId: 1, produtoId: 3 }] } },
+      { name: "rejeita produtoId inválido sem alterar a lista", method: "POST", path: "/usuarios/1/favoritos", body: { produtoId: 0 }, data: { usuarios: [{ id: 1 }], produtos: [{ id: 3 }], favoritos: [] }, expectedStatus: 400, expectedState: { favoritos: [] } },
+      { name: "retorna 404 para produto inexistente", method: "POST", path: "/usuarios/1/favoritos", body: { produtoId: 9 }, data: { usuarios: [{ id: 1 }], produtos: [], favoritos: [] }, expectedStatus: 404, expectedBody: { erro: "Usuário ou produto não encontrado" }, expectedState: { favoritos: [] } },
+      { name: "retorna 404 para usuário inexistente", method: "POST", path: "/usuarios/9/favoritos", body: { produtoId: 3 }, data: { usuarios: [], produtos: [{ id: 3 }], favoritos: [] }, expectedStatus: 404, expectedBody: { erro: "Usuário ou produto não encontrado" }, expectedState: { favoritos: [] } },
     ],
   },
   {
@@ -1196,6 +1775,7 @@ app.get("/itens/:id", validarId, (req, res) => {
     functions: ["detectarConflitos"],
     cases: [
       { name: "identifica sobreposição real", args: [[{ id: 1, inicio: 9, fim: 12 }, { id: 2, inicio: 11, fim: 13 }]], expected: [[1, 2]] },
+      { name: "identifica intervalos aninhados e que começam juntos", args: [[{ id: 1, inicio: 9, fim: 14 }, { id: 2, inicio: 9, fim: 10 }, { id: 3, inicio: 11, fim: 12 }]], expected: [[1, 2], [1, 3]] },
       { name: "não considera horários encostados como conflito", args: [[{ id: 1, inicio: 9, fim: 10 }, { id: 2, inicio: 10, fim: 11 }]], expected: [] },
       { name: "rejeita intervalo invertido", args: [[{ id: 1, inicio: 12, fim: 9 }]], expected: null },
     ],
@@ -1203,7 +1783,7 @@ app.get("/itens/:id", validarId, (req, res) => {
   {
     id: "consolidar-itens-carrinho", category: "logica", difficulty: "dificil",
     title: "Consolidar itens repetidos do carrinho", subtitle: "Agrupamento sem perder ordem",
-    description: "Implemente consolidarCarrinho(itens). Una linhas com o mesmo produtoId, some quantidades e mantenha o preco da primeira ocorrência; preserve a ordem da primeira aparição. Devolva null se quantidades forem inválidas ou se preços do mesmo produto divergirem.",
+    description: "Implemente consolidarCarrinho(itens). Una linhas com o mesmo produtoId, some quantidades e mantenha o preco da primeira ocorrência; preserve a ordem da primeira aparição sem modificar a entrada. Quantidades devem ser inteiros positivos e preços números finitos não negativos; dados inválidos ou preços divergentes resultam em null.",
     goalKeys: ["arrays", "objects", "conditions", "reduce"],
     starter: `function consolidarCarrinho(itens) {
   // Retorne um novo array sem modificar itens.
@@ -1212,15 +1792,16 @@ app.get("/itens/:id", validarId, (req, res) => {
     extra: "Teste três linhas do mesmo produto e confirme que a lista original não muda.",
     functions: ["consolidarCarrinho"],
     cases: [
-      { name: "agrupa produto repetido e mantém ordem", args: [[{ produtoId: 2, quantidade: 1, preco: 5 }, { produtoId: 1, quantidade: 2, preco: 3 }, { produtoId: 2, quantidade: 3, preco: 5 }]], expected: [{ produtoId: 2, quantidade: 4, preco: 5 }, { produtoId: 1, quantidade: 2, preco: 3 }] },
+      { name: "agrupa produto repetido e mantém ordem sem alterar o carrinho", args: [[{ produtoId: 2, quantidade: 1, preco: 5 }, { produtoId: 1, quantidade: 2, preco: 3 }, { produtoId: 2, quantidade: 3, preco: 5 }]], expected: [{ produtoId: 2, quantidade: 4, preco: 5 }, { produtoId: 1, quantidade: 2, preco: 3 }], expectedArgs: [[{ produtoId: 2, quantidade: 1, preco: 5 }, { produtoId: 1, quantidade: 2, preco: 3 }, { produtoId: 2, quantidade: 3, preco: 5 }]] },
       { name: "aceita carrinho vazio", args: [[]], expected: [] },
       { name: "rejeita preços divergentes para o mesmo produto", args: [[{ produtoId: 1, quantidade: 1, preco: 5 }, { produtoId: 1, quantidade: 1, preco: 6 }]], expected: null },
+      { name: "rejeita quantidade não positiva", args: [[{ produtoId: 1, quantidade: 0, preco: 5 }]], expected: null },
     ],
   },
   {
     id: "agrupar-vendas-por-cliente", category: "logica", difficulty: "dificil",
     title: "Agrupar vendas por cliente", subtitle: "Acumulador e regra de meta",
-    description: "Implemente resumirVendas(vendas, meta). Devolva um resumo por cliente com quantidade de vendas, total vendido e atingiuMeta (total >= meta), mantendo a ordem da primeira ocorrência. Rejeite valores negativos ou meta não positiva com null.",
+    description: "Implemente resumirVendas(vendas, meta). Devolva um resumo por cliente com quantidade de vendas, total vendido e atingiuMeta (total >= meta), mantendo a ordem da primeira ocorrência. Valores de venda devem ser finitos e não negativos; meta deve ser finita e positiva; dados inválidos resultam em null.",
     goalKeys: ["arrays", "objects", "reduce", "conditions"],
     starter: `function resumirVendas(vendas, meta) {
   // Agrupe por clienteId e calcule os totais.
@@ -1232,12 +1813,13 @@ app.get("/itens/:id", validarId, (req, res) => {
       { name: "agrupa vendas e verifica meta", args: [[{ clienteId: 1, valor: 10 }, { clienteId: 2, valor: 5 }, { clienteId: 1, valor: 5 }], 15], expected: [{ clienteId: 1, quantidade: 2, total: 15, atingiuMeta: true }, { clienteId: 2, quantidade: 1, total: 5, atingiuMeta: false }] },
       { name: "retorna lista vazia sem vendas", args: [[], 10], expected: [] },
       { name: "rejeita meta zero", args: [[], 0], expected: null },
+      { name: "rejeita venda negativa", args: [[{ clienteId: 1, valor: -1 }], 10], expected: null },
     ],
   },
   {
     id: "distribuir-estoque-entre-pedidos", category: "logica", difficulty: "dificil",
     title: "Distribuir estoque entre pedidos", subtitle: "Prioridade, empates e alocação integral",
-    description: "Implemente distribuirEstoque(pedidos, estoque). Atenda pedidos por prioridade numérica crescente; empate mantém a ordem recebida. Só atenda um pedido por inteiro se houver saldo, sem saldo negativo. Devolva { atendidos, recusados, estoqueRestante } sem alterar a entrada.",
+    description: "Implemente distribuirEstoque(pedidos, estoque). Use estoque inteiro não negativo e pedidos com quantidade inteira positiva e prioridade inteira não negativa. Atenda por prioridade crescente, preservando a ordem em empates; atenda cada pedido inteiro ou recuse. Devolva { atendidos, recusados, estoqueRestante } sem alterar a entrada; dados inválidos resultam em null.",
     goalKeys: ["arrays", "objects", "sort", "mutation"],
     starter: `function distribuirEstoque(pedidos, estoque) {
   // Cada pedido tem id, quantidade e prioridade.
@@ -1246,9 +1828,10 @@ app.get("/itens/:id", validarId, (req, res) => {
     extra: "Teste prioridades empatadas e pedido maior que o estoque restante.",
     functions: ["distribuirEstoque"],
     cases: [
-      { name: "atende por prioridade sem dividir pedidos", args: [[{ id: 1, quantidade: 3, prioridade: 2 }, { id: 2, quantidade: 2, prioridade: 1 }, { id: 3, quantidade: 1, prioridade: 1 }], 3], expected: { atendidos: [2, 3], recusados: [1], estoqueRestante: 0 } },
+      { name: "atende por prioridade sem alterar a lista recebida", args: [[{ id: 1, quantidade: 3, prioridade: 2 }, { id: 2, quantidade: 2, prioridade: 1 }, { id: 3, quantidade: 1, prioridade: 1 }], 3], expected: { atendidos: [2, 3], recusados: [1], estoqueRestante: 0 }, expectedArgs: [[{ id: 1, quantidade: 3, prioridade: 2 }, { id: 2, quantidade: 2, prioridade: 1 }, { id: 3, quantidade: 1, prioridade: 1 }], 3] },
       { name: "recusa pedido quando estoque é insuficiente", args: [[{ id: 1, quantidade: 4, prioridade: 1 }], 3], expected: { atendidos: [], recusados: [1], estoqueRestante: 3 } },
       { name: "rejeita estoque negativo", args: [[], -1], expected: null },
+      { name: "rejeita quantidade fracionada", args: [[{ id: 1, quantidade: 1.5, prioridade: 1 }], 3], expected: null },
     ],
   },
   {
@@ -1289,7 +1872,11 @@ app.get("/produtos/ativos", (req, res) => {
     cases: [
       { name: "combina categoria e ordena por preço", method: "GET", path: "/produtos", query: { categoria: "livro", ordem: "preco" }, data: { produtos: [{ id: 1, nome: "Z", categoria: "livro", preco: 20 }, { id: 2, nome: "A", categoria: "livro", preco: 10 }, { id: 3, nome: "B", categoria: "jogo", preco: 5 }] }, expectedStatus: 200, expectedBody: { resultados: [{ id: 2, nome: "A", categoria: "livro", preco: 10 }, { id: 1, nome: "Z", categoria: "livro", preco: 20 }], pagina: 1, limite: 10 } },
       { name: "aplica busca e preço máximo", method: "GET", path: "/produtos", query: { q: "caneta", precoMax: "5" }, data: { produtos: [{ id: 1, nome: "Caneta azul", categoria: "papelaria", preco: 3 }, { id: 2, nome: "Caneta luxo", categoria: "papelaria", preco: 8 }] }, expectedStatus: 200, expectedBody: { resultados: [{ id: 1, nome: "Caneta azul", categoria: "papelaria", preco: 3 }], pagina: 1, limite: 10 } },
+      { name: "combina busca, categoria, preço, ordem e página", method: "GET", path: "/produtos", query: { q: "caneta", categoria: "papelaria", precoMax: "5", ordem: "preco", pagina: "2", limite: "1" }, data: { produtos: [{ id: 1, nome: "Caneta preta", categoria: "papelaria", preco: 2 }, { id: 2, nome: "Caneta azul", categoria: "papelaria", preco: 3 }, { id: 3, nome: "Caneta luxo", categoria: "papelaria", preco: 8 }, { id: 4, nome: "Lápis", categoria: "papelaria", preco: 1 }] }, expectedStatus: 200, expectedBody: { resultados: [{ id: 2, nome: "Caneta azul", categoria: "papelaria", preco: 3 }], pagina: 2, limite: 1 } },
+      { name: "usa paginação padrão quando não informada", method: "GET", path: "/produtos", data: { produtos: [{ id: 1, nome: "Caderno", categoria: "papelaria", preco: 10 }, { id: 2, nome: "Livro", categoria: "livro", preco: 20 }] }, expectedStatus: 200, expectedBody: { resultados: [{ id: 1, nome: "Caderno", categoria: "papelaria", preco: 10 }, { id: 2, nome: "Livro", categoria: "livro", preco: 20 }], pagina: 1, limite: 10 } },
       { name: "rejeita preço máximo inválido", method: "GET", path: "/produtos", query: { precoMax: "-1" }, data: { produtos: [] }, expectedStatus: 400, expectedBody: { erro: "Filtros inválidos" } },
+      { name: "rejeita página não inteira", method: "GET", path: "/produtos", query: { pagina: "1.5" }, data: { produtos: [] }, expectedStatus: 400, expectedBody: { erro: "Filtros inválidos" } },
+      { name: "rejeita limite zero", method: "GET", path: "/produtos", query: { limite: "0" }, data: { produtos: [] }, expectedStatus: 400, expectedBody: { erro: "Filtros inválidos" } },
     ],
   },
   {
@@ -1369,9 +1956,11 @@ app.get("/relatorio", verificarChave, (req, res) => {
 });`,
     extra: "Teste adicionar novamente o mesmo produto e adicionar um produto novo.",
     cases: [
-      { name: "soma quantidade do item já existente e recalcula total", method: "POST", path: "/pedidos/1/itens", body: { produtoId: 2, quantidade: 1 }, data: { pedidos: [{ id: 1, itens: [{ produtoId: 2, quantidade: 2, preco: 5 }], total: 10 }], produtos: [{ id: 2, preco: 5, estoque: 8 }] }, expectedStatus: 200, expectedBody: { id: 1, itens: [{ produtoId: 2, quantidade: 3, preco: 5 }], total: 15 } },
-      { name: "rejeita quantidade inválida", method: "POST", path: "/pedidos/1/itens", body: { produtoId: 2, quantidade: 0 }, data: { pedidos: [{ id: 1, itens: [], total: 0 }], produtos: [{ id: 2, preco: 5, estoque: 8 }] }, expectedStatus: 400, expectedBody: { erro: "Item inválido" } },
-      { name: "retorna 404 para pedido ausente", method: "POST", path: "/pedidos/9/itens", body: { produtoId: 2, quantidade: 1 }, data: { pedidos: [], produtos: [{ id: 2, preco: 5, estoque: 8 }] }, expectedStatus: 404, expectedBody: { erro: "Pedido ou produto não encontrado" } },
+      { name: "soma quantidade do item já existente e recalcula total", method: "POST", path: "/pedidos/1/itens", body: { produtoId: 2, quantidade: 1 }, data: { pedidos: [{ id: 1, itens: [{ produtoId: 2, quantidade: 2, preco: 5 }], total: 10 }], produtos: [{ id: 2, preco: 5, estoque: 8 }] }, expectedStatus: 200, expectedBody: { id: 1, itens: [{ produtoId: 2, quantidade: 3, preco: 5 }], total: 15 }, expectedState: { pedidos: [{ id: 1, itens: [{ produtoId: 2, quantidade: 3, preco: 5 }], total: 15 }], produtos: [{ id: 2, preco: 5, estoque: 8 }] } },
+      { name: "inclui produto que ainda não estava no pedido", method: "POST", path: "/pedidos/1/itens", body: { produtoId: 1, quantidade: 2 }, data: { pedidos: [{ id: 1, itens: [{ produtoId: 2, quantidade: 2, preco: 5 }], total: 10 }], produtos: [{ id: 1, preco: 3, estoque: 4 }, { id: 2, preco: 5, estoque: 8 }] }, expectedStatus: 200, expectedBody: { id: 1, itens: [{ produtoId: 2, quantidade: 2, preco: 5 }, { produtoId: 1, quantidade: 2, preco: 3 }], total: 16 }, expectedState: { pedidos: [{ id: 1, itens: [{ produtoId: 2, quantidade: 2, preco: 5 }, { produtoId: 1, quantidade: 2, preco: 3 }], total: 16 }], produtos: [{ id: 1, preco: 3, estoque: 4 }, { id: 2, preco: 5, estoque: 8 }] } },
+      { name: "rejeita quantidade inválida sem alterar pedido", method: "POST", path: "/pedidos/1/itens", body: { produtoId: 2, quantidade: 0 }, data: { pedidos: [{ id: 1, itens: [], total: 0 }], produtos: [{ id: 2, preco: 5, estoque: 8 }] }, expectedStatus: 400, expectedBody: { erro: "Item inválido" }, expectedState: { pedidos: [{ id: 1, itens: [], total: 0 }], produtos: [{ id: 2, preco: 5, estoque: 8 }] } },
+      { name: "retorna 404 para pedido ausente", method: "POST", path: "/pedidos/9/itens", body: { produtoId: 2, quantidade: 1 }, data: { pedidos: [], produtos: [{ id: 2, preco: 5, estoque: 8 }] }, expectedStatus: 404, expectedBody: { erro: "Pedido ou produto não encontrado" }, expectedState: { pedidos: [], produtos: [{ id: 2, preco: 5, estoque: 8 }] } },
+      { name: "retorna 404 para produto ausente sem alterar pedido", method: "POST", path: "/pedidos/1/itens", body: { produtoId: 9, quantidade: 1 }, data: { pedidos: [{ id: 1, itens: [], total: 0 }], produtos: [] }, expectedStatus: 404, expectedBody: { erro: "Pedido ou produto não encontrado" }, expectedState: { pedidos: [{ id: 1, itens: [], total: 0 }], produtos: [] } },
     ],
   },
   {
@@ -1386,9 +1975,11 @@ app.get("/relatorio", verificarChave, (req, res) => {
 });`,
     extra: "Teste produto ligado a pedido cancelado e produto ligado a pedido pendente.",
     cases: [
-      { name: "bloqueia produto em pedido pago", method: "DELETE", path: "/produtos/1", data: { produtos: [{ id: 1 }], pedidos: [{ status: "pago", itens: [{ produtoId: 1 }] }] }, expectedStatus: 400, expectedBody: { erro: "Produto em pedido ativo" } },
-      { name: "remove produto sem pedido ativo", method: "DELETE", path: "/produtos/1", data: { produtos: [{ id: 1 }], pedidos: [{ status: "cancelado", itens: [{ produtoId: 1 }] }] }, expectedStatus: 204, expectedEmptyBody: true, expectedState: { produtos: [] } },
-      { name: "retorna 404 para produto ausente", method: "DELETE", path: "/produtos/9", data: { produtos: [], pedidos: [] }, expectedStatus: 404, expectedBody: { erro: "Produto não encontrado" } },
+      { name: "bloqueia produto em pedido pago", method: "DELETE", path: "/produtos/1", data: { produtos: [{ id: 1 }], pedidos: [{ status: "pago", itens: [{ produtoId: 1 }] }] }, expectedStatus: 400, expectedBody: { erro: "Produto em pedido ativo" }, expectedState: { produtos: [{ id: 1 }], pedidos: [{ status: "pago", itens: [{ produtoId: 1 }] }] } },
+      { name: "bloqueia produto em pedido pendente", method: "DELETE", path: "/produtos/1", data: { produtos: [{ id: 1 }], pedidos: [{ status: "pendente", itens: [{ produtoId: 1 }] }] }, expectedStatus: 400, expectedBody: { erro: "Produto em pedido ativo" }, expectedState: { produtos: [{ id: 1 }], pedidos: [{ status: "pendente", itens: [{ produtoId: 1 }] }] } },
+      { name: "remove produto ligado somente a pedido enviado", method: "DELETE", path: "/produtos/1", data: { produtos: [{ id: 1 }], pedidos: [{ status: "enviado", itens: [{ produtoId: 1 }] }] }, expectedStatus: 204, expectedEmptyBody: true, expectedState: { produtos: [], pedidos: [{ status: "enviado", itens: [{ produtoId: 1 }] }] } },
+      { name: "remove produto sem pedido ativo", method: "DELETE", path: "/produtos/1", data: { produtos: [{ id: 1 }], pedidos: [{ status: "cancelado", itens: [{ produtoId: 1 }] }] }, expectedStatus: 204, expectedEmptyBody: true, expectedState: { produtos: [], pedidos: [{ status: "cancelado", itens: [{ produtoId: 1 }] }] } },
+      { name: "retorna 404 para produto ausente", method: "DELETE", path: "/produtos/9", data: { produtos: [], pedidos: [] }, expectedStatus: 404, expectedBody: { erro: "Produto não encontrado" }, expectedState: { produtos: [], pedidos: [] } },
     ],
   },
   {
@@ -1404,8 +1995,9 @@ app.get("/relatorio", verificarChave, (req, res) => {
     extra: "Uma segunda tentativa de cancelamento não pode devolver o estoque novamente.",
     cases: [
       { name: "cancela pedido pendente e restaura quantidades", method: "PATCH", path: "/pedidos/1/cancelar", data: { pedidos: [{ id: 1, status: "pendente", itens: [{ produtoId: 2, quantidade: 3 }] }], produtos: [{ id: 2, estoque: 4 }] }, expectedStatus: 200, expectedBody: { id: 1, status: "cancelado", itens: [{ produtoId: 2, quantidade: 3 }] }, expectedState: { pedidos: [{ id: 1, status: "cancelado", itens: [{ produtoId: 2, quantidade: 3 }] }], produtos: [{ id: 2, estoque: 7 }] } },
-      { name: "não altera estoque ao cancelar status não permitido", method: "PATCH", path: "/pedidos/1/cancelar", data: { pedidos: [{ id: 1, status: "enviado", itens: [{ produtoId: 2, quantidade: 3 }] }], produtos: [{ id: 2, estoque: 4 }] }, expectedStatus: 400, expectedBody: { erro: "Pedido não pode ser cancelado" }, expectedState: { produtos: [{ id: 2, estoque: 4 }] } },
-      { name: "retorna 404 para pedido inexistente", method: "PATCH", path: "/pedidos/9/cancelar", data: { pedidos: [], produtos: [] }, expectedStatus: 404, expectedBody: { erro: "Pedido não encontrado" } },
+      { name: "não cancela novamente pedido cancelado nem devolve estoque", method: "PATCH", path: "/pedidos/1/cancelar", data: { pedidos: [{ id: 1, status: "cancelado", itens: [{ produtoId: 2, quantidade: 3 }] }], produtos: [{ id: 2, estoque: 4 }] }, expectedStatus: 400, expectedBody: { erro: "Pedido não pode ser cancelado" }, expectedState: { pedidos: [{ id: 1, status: "cancelado", itens: [{ produtoId: 2, quantidade: 3 }] }], produtos: [{ id: 2, estoque: 4 }] } },
+      { name: "não altera pedido nem estoque ao cancelar status não permitido", method: "PATCH", path: "/pedidos/1/cancelar", data: { pedidos: [{ id: 1, status: "enviado", itens: [{ produtoId: 2, quantidade: 3 }] }], produtos: [{ id: 2, estoque: 4 }] }, expectedStatus: 400, expectedBody: { erro: "Pedido não pode ser cancelado" }, expectedState: { pedidos: [{ id: 1, status: "enviado", itens: [{ produtoId: 2, quantidade: 3 }] }], produtos: [{ id: 2, estoque: 4 }] } },
+      { name: "retorna 404 para pedido inexistente sem alterar listas", method: "PATCH", path: "/pedidos/9/cancelar", data: { pedidos: [], produtos: [] }, expectedStatus: 404, expectedBody: { erro: "Pedido não encontrado" }, expectedState: { pedidos: [], produtos: [] } },
     ],
   },
   {
@@ -1422,7 +2014,9 @@ app.get("/relatorio", verificarChave, (req, res) => {
     cases: [
       { name: "finaliza compra válida e reduz estoque", method: "POST", path: "/compras", body: { itens: [{ produtoId: 1, quantidade: 2 }, { produtoId: 2, quantidade: 1 }] }, data: { produtos: [{ id: 1, preco: 4, estoque: 3 }, { id: 2, preco: 5, estoque: 2 }] }, expectedStatus: 201, expectedBody: { itens: [{ produtoId: 1, quantidade: 2 }, { produtoId: 2, quantidade: 1 }], total: 13 }, expectedState: { produtos: [{ id: 1, preco: 4, estoque: 1 }, { id: 2, preco: 5, estoque: 1 }] } },
       { name: "não altera nenhum estoque se um item falhar", method: "POST", path: "/compras", body: { itens: [{ produtoId: 1, quantidade: 1 }, { produtoId: 2, quantidade: 5 }] }, data: { produtos: [{ id: 1, preco: 4, estoque: 3 }, { id: 2, preco: 5, estoque: 2 }] }, expectedStatus: 400, expectedBody: { erro: "Estoque insuficiente ou item inválido" }, expectedState: { produtos: [{ id: 1, preco: 4, estoque: 3 }, { id: 2, preco: 5, estoque: 2 }] } },
-      { name: "rejeita carrinho vazio", method: "POST", path: "/compras", body: { itens: [] }, data: { produtos: [] }, expectedStatus: 400, expectedBody: { erro: "Estoque insuficiente ou item inválido" } },
+      { name: "rejeita carrinho vazio sem alterar estoque", method: "POST", path: "/compras", body: { itens: [] }, data: { produtos: [] }, expectedStatus: 400, expectedBody: { erro: "Estoque insuficiente ou item inválido" }, expectedState: { produtos: [] } },
+      { name: "rejeita produto ausente sem alterar estoque", method: "POST", path: "/compras", body: { itens: [{ produtoId: 9, quantidade: 1 }] }, data: { produtos: [{ id: 1, preco: 4, estoque: 3 }] }, expectedStatus: 400, expectedBody: { erro: "Estoque insuficiente ou item inválido" }, expectedState: { produtos: [{ id: 1, preco: 4, estoque: 3 }] } },
+      { name: "rejeita quantidade não inteira sem alterar estoque", method: "POST", path: "/compras", body: { itens: [{ produtoId: 1, quantidade: 1.5 }] }, data: { produtos: [{ id: 1, preco: 4, estoque: 3 }] }, expectedStatus: 400, expectedBody: { erro: "Estoque insuficiente ou item inválido" }, expectedState: { produtos: [{ id: 1, preco: 4, estoque: 3 }] } },
     ],
   },
 ];
@@ -1451,7 +2045,7 @@ Implemente separarNumeros(lista) e devolva um objeto com os arrays pares e impar
 Implemente gerarIniciais(nome) para devolver a primeira letra de cada palavra em maiúsculas, separadas por ponto. Texto vazio ou composto apenas por espaços deve resultar em uma string vazia; valores que não sejam texto devem resultar em null.`,
   "consolidar-estoque-depositos": `Uma loja mantém o estoque de cada produto em depósitos diferentes. Antes de exibir o saldo geral, precisa combinar os registros que têm o mesmo código, sem perder produtos que aparecem em apenas um depósito.
 
-Implemente consolidarEstoque(depositos), recebendo uma lista de depósitos, cada qual com itens que contêm codigo e quantidade. Devolva um array com um registro por código e a quantidade total, na ordem em que cada código apareceu pela primeira vez. Código vazio ou quantidade inválida deve tornar a operação inválida e resultar em null.`,
+Implemente consolidarEstoque(depositos), recebendo uma lista de depósitos, cada qual com itens que contêm codigo e quantidade. O código deve ser um texto com conteúdo e a quantidade, um número finito não negativo. Devolva um array com um registro por código e a quantidade total, na ordem em que cada código apareceu pela primeira vez. Se algum registro for inválido, devolva null.`,
   "contar-votos-por-opcao": `Uma pesquisa permite escolher entre um conjunto definido de opções. Ao encerrar a votação, o sistema precisa apresentar a contagem de cada opção, inclusive daquelas que não receberam nenhum voto.
 
 Implemente contarVotos(votos, opcoes) para devolver um objeto cujas chaves são as opções permitidas e cujos valores são suas contagens. Se um voto não pertencer às opções cadastradas, devolva null em vez de ignorá-lo.`,
@@ -1469,7 +2063,7 @@ Implemente encontrarHorariosComuns(listaA, listaB). Considere apenas horários p
 Implemente identificarAusentes(lista, inicio, fim) para devolver em ordem crescente os inteiros do intervalo que não aparecem na lista. O início e o fim devem ser inteiros, e início não pode ser maior que fim; se os limites forem inválidos, devolva null.`,
   "validar-reserva-em-lote": `Um espaço de eventos recebeu várias solicitações de reserva e precisa decidir se consegue aceitar o lote inteiro. A capacidade representa o número máximo de lugares disponíveis; aceitar só parte das reservas não é permitido neste exercício.
 
-Implemente validarReservas(reservas, capacidade) para devolver true apenas quando a capacidade for válida, todas as quantidades forem inteiros positivos e a soma couber no espaço. Devolva false se alguma reserva for inválida ou se o total ultrapassar a capacidade.`,
+Implemente validarReservas(reservas, capacidade) para devolver true apenas quando capacidade for um inteiro não negativo, reservas for uma lista não vazia e todas as quantidades forem inteiros positivos cuja soma não exceda a capacidade. Devolva false quando qualquer condição falhar.`,
   "calcular-pontos-fidelidade": `Uma loja mantém um saldo de pontos para cada cliente. Em uma operação, o cliente pode receber pontos por uma compra e resgatar pontos acumulados, mas o sistema não pode permitir saldo negativo.
 
 Implemente atualizarPontos(saldo, ganhos, resgate) para devolver o saldo final após a operação. Os três valores devem ser inteiros não negativos, e o resgate não pode superar o saldo disponível somado aos novos pontos. Retorne null se qualquer regra for violada.`,
@@ -1478,49 +2072,49 @@ Implemente atualizarPontos(saldo, ganhos, resgate) para devolver o saldo final a
 Implemente GET /saudacao. Horas de 5 a 11 correspondem a "bom dia", de 12 a 17 a "boa tarde" e de 18 até 4 a "boa noite". Aceite somente um inteiro entre 0 e 23; quando o parâmetro estiver ausente ou inválido, responda 400 com a mensagem de erro definida no desafio.`,
   "buscar-tarefas-por-texto": `Uma lista de tarefas ficou grande e a pessoa usuária quer localizar uma atividade digitando parte do título. A busca deve funcionar mesmo que o texto digitado tenha espaços nas pontas ou letras em maiúsculas diferentes das usadas no título.
 
-Implemente GET /tarefas/busca usando o parâmetro q. Retorne com status 200 as tarefas cujos títulos contêm o texto procurado, sem alterar a lista original. Busca ausente ou vazia deve receber status 400; uma busca válida sem correspondências deve retornar uma lista vazia.`,
+Implemente GET /tarefas/busca usando o parâmetro q. O ambiente fornece o array tarefas com registros iniciais; use-o sem redeclará-lo. Retorne com status 200 as tarefas cujos títulos contêm o texto procurado, sem alterar a lista original. Busca ausente ou vazia deve receber status 400; uma busca válida sem correspondências deve retornar uma lista vazia.`,
   "paginar-listagem-tarefas": `Quando há muitas tarefas, devolver todas de uma vez dificulta a navegação. A API deve permitir que a tela peça uma página específica e escolha quantos registros quer receber por página.
 
-Implemente GET /tarefas com os parâmetros pagina e limite. Se não forem informados, use página 1 e limite 2. A resposta precisa trazer pagina, limite e resultados; página e limite devem ser inteiros positivos. Parâmetros inválidos devem gerar status 400, e uma página além do fim deve retornar resultados vazios sem erro.`,
+Implemente GET /tarefas com os parâmetros pagina e limite. O ambiente fornece o array tarefas com registros iniciais; use-o sem redeclará-lo. Se os parâmetros não forem informados, use página 1 e limite 2. A resposta precisa trazer pagina, limite e resultados; página e limite devem ser inteiros positivos. Parâmetros inválidos devem gerar status 400, e uma página além do fim deve retornar resultados vazios sem erro.`,
   "cadastrar-usuario-email-unico": `Uma plataforma precisa cadastrar uma conta nova e usar o e-mail como identificador de contato. Antes de incluir o registro, a API deve conferir os campos e impedir que a mesma pessoa seja cadastrada novamente com diferenças apenas de letras maiúsculas e minúsculas.
 
-Implemente POST /usuarios com nome e email no corpo da requisição. Os dois campos devem ser textos com conteúdo; o e-mail deve ser único após normalização. Rejeite dados inválidos ou duplicados com status 400. Para o cadastro aceito, guarde e devolva o usuário criado com status 201.`,
+Implemente POST /usuarios com nome e email no corpo da requisição. O ambiente de testes já fornece o array usuarios; ele pode estar vazio ou conter cadastros, então use esse array e não declare outro. Os dois campos devem ser textos com conteúdo. Compare os e-mails sem diferenciar maiúsculas de minúsculas, mas preserve o nome e o e-mail recebidos ao cadastrar. Para dados inválidos ou e-mail duplicado, responda status 400 com exatamente { erro: "E-mail inválido ou já cadastrado" }. Para um cadastro válido, adicione { nome, email } ao array e devolva esse mesmo usuário com status 201.`,
   "criar-pedido-com-itens": `Uma loja recebeu uma solicitação de compra com vários produtos. Antes de registrar o pedido, precisa confirmar que todos os produtos existem e que cada linha tem uma quantidade válida; o valor total deve ser calculado usando os preços cadastrados.
 
-Implemente POST /pedidos com uma lista de itens contendo produtoId e quantidade. Aceite somente listas não vazias, com produtos existentes e quantidades inteiras positivas. Responda 400 se algum item falhar na validação; se todo o pedido for válido, responda 201 com os itens e o total. Este exercício não deve alterar o estoque.`,
+Implemente POST /pedidos com uma lista de itens contendo produtoId e quantidade. O ambiente fornece os arrays produtos e pedidos; use-os sem redeclará-los. Aceite somente listas não vazias, com produtos existentes e quantidades inteiras positivas. Em caso de sucesso, guarde em pedidos o objeto { itens, total } e devolva esse objeto com status 201. Se algum item falhar na validação, responda 400 sem alterar as listas. Este exercício não deve alterar o estoque.`,
   "transicionar-status-pedido": `Um pedido percorre etapas de atendimento e não pode pular estados livremente. Neste fluxo, um pedido pendente pode passar a pago, e um pedido pago pode passar a enviado; qualquer outra mudança não é permitida.
 
-Implemente PATCH /pedidos/:id/status. Procure o pedido pelo ID e valide a transição antes de alterar seu estado. Pedido inexistente deve resultar em 404; transição não permitida, em 400; uma mudança válida deve retornar o pedido atualizado com status 200.`,
+Implemente PATCH /pedidos/:id/status. O ambiente fornece o array pedidos com registros iniciais; atualize nele o pedido encontrado. Valide a transição antes de alterar o estado. Pedido inexistente deve resultar em 404; transição não permitida, em 400 sem alteração; uma mudança válida deve devolver o pedido atualizado com status 200.`,
   "ajustar-estoque-produto": `A equipe de estoque precisa registrar entradas e saídas de unidades de um produto. A operação deve ser explícita, e uma retirada não pode fazer o saldo ficar negativo.
 
-Implemente PATCH /produtos/:id/estoque com operacao e quantidade. Aceite apenas entrada ou saida e uma quantidade inteira positiva. Responda 404 quando o produto não existir, 400 para operação ou quantidade inválida e 200 com o produto atualizado quando a alteração for permitida.`,
+Implemente PATCH /produtos/:id/estoque com operacao e quantidade. O ambiente fornece o array produtos com registros iniciais; atualize nele o produto encontrado. Aceite apenas entrada ou saida e uma quantidade inteira positiva. Responda 404 quando o produto não existir, 400 para operação ou quantidade inválida sem alterar o estoque e 200 com o produto atualizado quando a alteração for permitida.`,
   "listar-pedidos-usuario": `Uma área da conta permite consultar o histórico de compras da pessoa conectada. Os pedidos estão em uma lista compartilhada, então a API deve retornar somente os que pertencem ao usuário solicitado.
 
-Implemente GET /usuarios/:id/pedidos. Primeiro confirme que o usuário existe; se não existir, responda 404. Para um usuário válido, devolva com status 200 a lista dos pedidos associados a ele, que pode ser vazia. Não inclua pedidos de outras pessoas.`,
+Implemente GET /usuarios/:id/pedidos. O ambiente fornece os arrays usuarios e pedidos; consulte-os sem redeclará-los. Primeiro confirme que o usuário existe; se não existir, responda 404. Para um usuário válido, devolva com status 200 a lista dos pedidos associados a ele, que pode ser vazia. Não inclua pedidos de outras pessoas.`,
   "validar-id-middleware": `Várias rotas da aplicação recebem um identificador pela URL e precisam rejeitar valores que não representem IDs positivos inteiros. Para evitar repetir essa verificação em cada rota, a equipe quer usar um middleware reutilizável.
 
 Implemente validarId e conecte-o a GET /itens/:id. ID inválido deve receber status 400 e uma resposta JSON de erro; ID válido deve seguir para a rota por meio do fluxo normal do Express, que retorna o ID numérico com status 200.`,
   "adicionar-favorito-usuario": `Uma pessoa usuária pode salvar produtos em uma lista de favoritos. A API precisa garantir que tanto a pessoa quanto o produto existam e que o mesmo produto não seja adicionado duas vezes à lista daquela pessoa.
 
-Implemente POST /usuarios/:id/favoritos com produtoId no corpo. Se usuário ou produto não existir, responda 404; se os dados forem inválidos ou a relação já existir, responda 400. Caso contrário, registre e devolva a relação criada com status 201.`,
+Implemente POST /usuarios/:id/favoritos com produtoId inteiro positivo no corpo. O ambiente fornece os arrays usuarios, produtos e favoritos; use-os sem redeclará-los. Se usuário ou produto não existir, responda 404; se produtoId for inválido ou a relação já existir, responda 400 sem alterar favoritos. Caso contrário, registre e devolva { usuarioId, produtoId } com status 201.`,
   "detectar-conflitos-agenda": `Uma agenda recebe reservas descritas por um horário de início e um de término, medidos em minutos. Antes de confirmar os compromissos, o sistema precisa identificar todos os pares de reservas que ocupam algum intervalo de tempo em comum.
 
 Implemente detectarConflitos(reservas) para devolver os pares de IDs em conflito, comparando cada par uma única vez. Reservas que apenas terminam no instante em que outra começa não se sobrepõem. Cada intervalo precisa ter início menor que fim; caso contrário, devolva null.`,
   "consolidar-itens-carrinho": `No carrinho de uma loja, o mesmo produto pode aparecer em várias linhas porque foi adicionado em momentos diferentes. Antes de fechar o pedido, a aplicação precisa apresentar uma linha por produto, com a quantidade combinada.
 
-Implemente consolidarCarrinho(itens), preservando a ordem da primeira aparição de cada produto e mantendo o preço consistente. O resultado deve ser uma nova lista e não pode modificar o carrinho recebido. Quantidade inválida ou preços diferentes para o mesmo produto tornam a entrada inválida e devem resultar em null.`,
+Implemente consolidarCarrinho(itens), preservando a ordem da primeira aparição de cada produto e mantendo o preço consistente. Quantidades devem ser inteiros positivos e preços números finitos não negativos. O resultado deve ser uma nova lista e não pode modificar o carrinho recebido. Dados inválidos ou preços diferentes para o mesmo produto resultam em null.`,
   "agrupar-vendas-por-cliente": `Uma equipe comercial quer fechar o relatório do mês agrupando as vendas por cliente. Para cada pessoa, o relatório precisa mostrar quantas compras foram registradas, o valor acumulado e se a meta definida foi alcançada.
 
-Implemente resumirVendas(vendas, meta), preservando a ordem da primeira aparição de cada cliente. A meta é atingida quando o total vendido for igual ou maior que ela. Valores de venda não podem ser negativos e a meta deve ser positiva; entrada inválida deve resultar em null.`,
+Implemente resumirVendas(vendas, meta), preservando a ordem da primeira aparição de cada cliente. A meta deve ser um número finito positivo e cada valor de venda, um número finito não negativo. A meta é atingida quando o total vendido for igual ou maior que ela; dados inválidos resultam em null.`,
   "distribuir-estoque-entre-pedidos": `Um depósito tem uma quantidade limitada de unidades e precisa decidir quais pedidos consegue atender. Pedidos com menor número de prioridade vêm primeiro; em caso de empate, a ordem recebida deve decidir. Um pedido precisa ser atendido por inteiro ou recusado.
 
-Implemente distribuirEstoque(pedidos, estoque) para devolver os IDs atendidos e recusados, além do estoque restante. Nunca deixe o saldo negativo e não altere os pedidos de entrada. Estoque ou dados inválidos devem resultar em null.`,
+Implemente distribuirEstoque(pedidos, estoque) para devolver os IDs atendidos e recusados, além do estoque restante. O estoque deve ser um inteiro não negativo; cada pedido deve ter quantidade inteira positiva e prioridade inteira não negativa. Atenda pela prioridade crescente, mantendo a ordem recebida nos empates. Nunca deixe o saldo negativo e não altere os pedidos de entrada. Dados inválidos resultam em null.`,
   "ordenar-rotas-estaticas-dinamicas": `Uma API de produtos terá uma rota especial para consultar produtos ativos e outra rota que recebe um ID, como /produtos/12. Se a rota com parâmetro for registrada primeiro, o texto "ativos" pode ser tratado como se fosse um identificador.
 
 Organize os registros para que GET /produtos/ativos seja atendida corretamente e GET /produtos/:id continue funcionando. A rota dinâmica deve validar um ID inteiro positivo; IDs inválidos recebem 400. A rota estática responde com o indicador de produtos ativos.`,
   "listar-produtos-com-filtros-combinados": `Uma página de catálogo precisa permitir que a pessoa refine os resultados por texto, categoria e preço máximo, depois escolha uma ordem e navegue pelas páginas. Esses critérios podem ser usados ao mesmo tempo, então a resposta precisa refletir a combinação deles.
 
-Implemente GET /produtos com q, categoria, precoMax, ordem, pagina e limite. A busca deve considerar o nome; ordem=preco organiza do menor para o maior; pagina e limite selecionam um trecho dos resultados já filtrados. Use os padrões indicados no desafio e responda 400 quando preço, página ou limite forem inválidos.`,
+Implemente GET /produtos usando o array produtos fornecido pelo ambiente. Aceite q, categoria, precoMax, ordem, pagina e limite. A busca deve considerar o nome; ordem=preco organiza do menor para o maior; pagina e limite selecionam um trecho dos resultados já filtrados. Se não forem informados, use pagina 1 e limite 10. precoMax deve ser não negativo e pagina/limite inteiros positivos; parâmetros inválidos recebem 400 com { erro: "Filtros inválidos" }.`,
   "middleware-rota-nao-encontrada": `Quando um cliente chama um caminho que a API não oferece, a aplicação não deve deixar o pedido sem resposta nem devolver uma mensagem genérica do servidor. A equipe quer uma resposta 404 com o mesmo formato para qualquer rota desconhecida.
 
 Mantenha GET /status funcionando e registre um middleware final que trate os pedidos que não corresponderam às rotas anteriores. Um caminho desconhecido deve receber status 404 e o JSON de erro especificado no desafio; o middleware não pode interceptar uma rota válida.`,
@@ -1532,16 +2126,16 @@ Implemente GET /falha para encaminhar o erro de teste pelo mecanismo do Express 
 Crie um middleware para proteger GET /relatorio. Com o valor esperado, a requisição deve continuar e receber o relatório com status 200. Se o cabeçalho estiver ausente ou tiver outro valor, encerre o fluxo com status 401 e uma resposta JSON de acesso não autorizado.`,
   "adicionar-item-a-pedido": `Um pedido já foi criado, mas a pessoa ainda precisa acrescentar um produto antes de finalizar. A API deve conferir se o pedido e o produto existem, atualizar a quantidade correta e manter o total do pedido coerente com seus itens.
 
-Implemente POST /pedidos/:id/itens com produtoId e quantidade. Se o produto já estiver no pedido, some a quantidade; caso contrário, inclua uma nova linha. Recalcule o total, mas não altere o estoque. IDs ausentes devem resultar em 404 e dados inválidos em 400.`,
+Implemente POST /pedidos/:id/itens com produtoId e quantidade. O ambiente fornece os arrays pedidos e produtos; atualize o pedido encontrado sem redeclará-los. Se o produto já estiver no pedido, some a quantidade; caso contrário, inclua uma nova linha com o preço cadastrado. Recalcule o total, mas não altere o estoque. IDs ausentes devem resultar em 404 e dados inválidos em 400 sem alterar os dados.`,
   "impedir-remocao-produto-com-pedido-ativo": `Antes de excluir um produto do catálogo, a loja precisa garantir que ele não faça parte de um pedido ainda em andamento. Excluir esse registro enquanto um pedido está pendente ou pago deixaria o pedido sem referência válida.
 
-Implemente DELETE /produtos/:id. Se o produto estiver ligado a pedido pendente ou pago, recuse a exclusão com status 400. Pedidos enviados ou cancelados não bloqueiam a operação; nesse caso, remova o produto e responda 204 sem corpo. Produto inexistente deve resultar em 404.`,
+Implemente DELETE /produtos/:id. O ambiente fornece os arrays produtos e pedidos; use-os sem redeclará-los. Se o produto estiver ligado a pedido pendente ou pago, recuse a exclusão com status 400. Pedidos enviados ou cancelados não bloqueiam a operação; nesse caso, remova o produto e responda 204 sem corpo. Produto inexistente deve resultar em 404.`,
   "cancelar-pedido-restaurando-estoque": `Um pedido ainda pendente pode ser cancelado pelo atendimento. Como as unidades foram reservadas quando o pedido foi criado, o cancelamento precisa devolvê-las ao estoque; repetir a operação não pode devolver as mesmas unidades novamente.
 
-Implemente PATCH /pedidos/:id/cancelar. Só aceite pedidos pendentes. Em caso de sucesso, atualize o status para cancelado, restaure a quantidade de cada item no produto correspondente e devolva o pedido com status 200. Pedido ausente retorna 404; status não cancelável retorna 400 sem alterar pedido ou estoque.`,
+Implemente PATCH /pedidos/:id/cancelar. O ambiente fornece os arrays pedidos e produtos; atualize-os sem redeclará-los. Só aceite pedidos pendentes. Em caso de sucesso, atualize o status para cancelado, restaure a quantidade de cada item no produto correspondente e devolva o pedido atualizado com status 200. Pedido ausente retorna 404; status não cancelável retorna 400 sem alterar pedido ou estoque.`,
   "finalizar-compra-estoque-atomico": `Uma compra pode conter vários produtos, e todos precisam estar disponíveis para que o pedido seja confirmado. Se um dos itens não existir ou não tiver estoque suficiente, a operação inteira deve falhar: não pode haver desconto de estoque apenas para os primeiros itens.
 
-Implemente POST /compras. Valide primeiro a lista completa, incluindo produto existente, quantidade inteira positiva e saldo suficiente. Se tudo estiver correto, reduza o estoque de todos os produtos e responda 201 com os itens e o total. Se qualquer validação falhar ou a lista estiver vazia, responda 400 e preserve todos os estoques.`,
+Implemente POST /compras com itens { produtoId, quantidade }. O ambiente fornece o array produtos; use-o sem redeclará-lo. Valide primeiro a lista completa, incluindo produto existente, quantidade inteira positiva e saldo suficiente. Se tudo estiver correto, reduza o estoque de todos os produtos e responda 201 com { itens, total }. Se qualquer validação falhar ou a lista estiver vazia, responda 400 e preserve todos os estoques.`,
 };
 
 const pedagogicalRules = {
@@ -1587,7 +2181,7 @@ const pedagogicalRules = {
     "Some as quantidades dos produtos que tenham o mesmo codigo.",
     "Mantenha a ordem do primeiro depósito em que cada código aparecer.",
     "Devolva um registro único por código.",
-    "Devolva null para código vazio ou quantidade inválida.",
+    "codigo deve ser texto com conteúdo e quantidade deve ser número finito não negativo; senão, devolva null.",
   ],
   "contar-votos-por-opcao": [
     "Inclua no objeto todas as opções permitidas, com zero votos quando necessário.",
@@ -1619,8 +2213,8 @@ const pedagogicalRules = {
   ],
   "validar-reserva-em-lote": [
     "Aceite cada reserva somente com quantidade inteira positiva.",
-    "O lote inteiro é válido quando a soma não excede a capacidade.",
-    "Devolva false para quantidade inválida, lote vazio ou capacidade insuficiente.",
+    "A capacidade deve ser inteiro não negativo e o lote precisa ter ao menos uma reserva.",
+    "Devolva true somente quando a soma não exceder a capacidade; qualquer dado inválido resulta em false.",
   ],
   "calcular-pontos-fidelidade": [
     "Os três valores devem ser inteiros não negativos.",
@@ -1646,21 +2240,23 @@ const pedagogicalRules = {
     "Devolva pagina, limite e o recorte de resultados.",
   ],
   "cadastrar-usuario-email-unico": [
-    "Nome e email devem ser textos com conteúdo.",
+    "O ambiente fornece o array usuarios em cada teste, possivelmente já preenchido; use-o sem declarar outro array.",
+    "Nome e email devem ser textos com conteúdo. Preserve os valores recebidos ao guardar o usuário.",
     "Considere emails duplicados mesmo com diferenças de maiúsculas e minúsculas.",
-    "Responda 400 para dados inválidos ou email já cadastrado.",
-    "Responda 201 com o usuário criado quando os dados forem válidos.",
+    "Para dados inválidos ou duplicados, responda 400 com exatamente { erro: \"E-mail inválido ou já cadastrado\" }.",
+    "Para um cadastro válido, acrescente { nome, email } a usuarios e responda 201 com esse mesmo objeto.",
   ],
   "criar-pedido-com-itens": [
-    "Cada item deve apontar para um produto existente.",
-    "Quantidade deve ser inteira e positiva.",
-    "Responda 400 para lista vazia, produto ausente ou quantidade inválida.",
-    "Responda 201 com os itens e o total calculado quando todo o pedido for válido.",
+    "Use os arrays produtos e pedidos fornecidos pelo ambiente.",
+    "Cada item deve apontar para um produto existente e ter quantidade inteira positiva.",
+    "Responda 400 para lista vazia, produto ausente ou quantidade inválida sem alterar os arrays.",
+    "Guarde em pedidos e devolva com status 201 o objeto { itens, total } calculado.",
+    "Não altere o estoque dos produtos.",
   ],
   "transicionar-status-pedido": [
     "Permita somente pendente para pago e pago para enviado.",
     "Responda 404 quando o pedido não existir.",
-    "Responda 400 para outra transição.",
+    "Responda 400 para outra transição sem alterar o pedido.",
     "Devolva o pedido atualizado com status 200 em uma transição válida.",
   ],
   "ajustar-estoque-produto": [
@@ -1681,10 +2277,10 @@ const pedagogicalRules = {
     "Chame next() somente para um ID válido.",
   ],
   "adicionar-favorito-usuario": [
-    "Confirme que o usuário e o produto existem.",
+    "Confirme que o usuário e o produto existem e que produtoId é um inteiro positivo.",
     "Não permita a mesma relação usuário-produto duas vezes.",
     "Responda 404 para usuário ou produto inexistente.",
-    "Responda 400 para duplicata ou dados inválidos e 201 para favorito criado.",
+    "Responda 400 para duplicata ou dados inválidos sem alterar favoritos; use 201 para favorito criado.",
   ],
   "detectar-conflitos-agenda": [
     "Considere um conflito somente quando os intervalos tenham horário em comum.",
@@ -1696,19 +2292,20 @@ const pedagogicalRules = {
     "Agrupe itens com o mesmo produtoId.",
     "Some quantidades e mantenha o preço da primeira ocorrência.",
     "Preserve a ordem da primeira aparição dos produtos.",
-    "Devolva null para quantidade inválida ou preços divergentes.",
+    "Use quantidade inteira positiva e preço finito não negativo; devolva null para dados inválidos ou preços divergentes.",
   ],
   "agrupar-vendas-por-cliente": [
     "Agrupe os registros pelo clienteId.",
     "Informe quantidade e total vendido de cada cliente.",
     "Marque atingiuMeta quando o total for maior ou igual à meta.",
-    "Devolva null para venda negativa ou meta não positiva.",
+    "Aceite somente valores de venda finitos não negativos e meta finita positiva; senão, devolva null.",
   ],
   "distribuir-estoque-entre-pedidos": [
     "Atenda pedidos pela prioridade crescente.",
     "Preserve a ordem recebida em prioridades iguais.",
     "Atenda um pedido inteiro somente quando houver estoque suficiente.",
-    "Devolva atendidos, recusados e estoqueRestante sem alterar os pedidos.",
+    "Use estoque inteiro não negativo, quantidade inteira positiva e prioridade inteira não negativa.",
+    "Devolva atendidos, recusados e estoqueRestante sem alterar os pedidos; dados inválidos retornam null.",
   ],
   "ordenar-rotas-estaticas-dinamicas": [
     "Registre GET /produtos/ativos antes da rota dinâmica.",
@@ -1759,14 +2356,377 @@ const pedagogicalRules = {
   ],
   "finalizar-compra-estoque-atomico": [
     "Valide todos os produtos, quantidades e estoques antes de alterar dados.",
-    "Responda 400 sem criar pedido ou reduzir estoque se houver qualquer falha.",
+    "Responda 400 sem reduzir estoque se houver qualquer falha.",
     "Reduza todos os estoques somente quando todos os itens forem válidos.",
     "Responda 201 com itens e total em uma compra válida.",
   ],
 };
 
+const challengeStatements = {
+  validacao: "Implemente validarNome e validarIdade. A primeira deve aceitar um nome em texto com conteúdo; a segunda, uma idade inteira positiva. Cada função deve indicar se o valor é válido.",
+  produtos: "Implemente listarDisponiveis para devolver uma nova lista com os produtos cujo estoque é maior que zero, sem alterar a lista original nem a ordem dos itens.",
+  "criar-tarefa": "Complete POST /tarefas para rejeitar títulos inválidos e cadastrar títulos aceitos como novas tarefas pendentes.",
+  "buscar-tarefa": "Complete GET /tarefas/:id para devolver a tarefa encontrada ou informar que ela não existe.",
+  "concluir-tarefa": "Complete PATCH /tarefas/:id/concluir para marcar como concluída a tarefa encontrada ou informar quando o ID não existir.",
+  "filtrar-tarefas": "Complete GET /tarefas para devolver todas as tarefas ou somente as que correspondem ao estado solicitado.",
+  "validar-titulo": "Complete POST /tarefas para aceitar apenas títulos de texto com conteúdo e salvar o título sem espaços extras nas pontas.",
+  "editar-titulo": "Complete PATCH /tarefas/:id para alterar somente o título de uma tarefa existente, respeitando as validações pedidas.",
+  "remover-tarefa": "Complete DELETE /tarefas/:id para remover somente a tarefa indicada e responder sem corpo quando a remoção funcionar.",
+  "resumo-tarefas": "Complete GET /tarefas/resumo para devolver a quantidade total de tarefas, quantas estão concluídas e quantas estão pendentes.",
+  "validar-filtro": "Complete GET /tarefas para aceitar apenas os filtros true e false, devolver todas as tarefas sem filtro e rejeitar outros valores.",
+  "middleware-logger": "Complete registrarRequisicao para registrar o método e o caminho de cada pedido e permitir que o Express continue o processamento.",
+  "totalizar-itens-pedido": "Implemente totalizarPedido para calcular o valor de um pedido a partir do preço e da quantidade de cada item.",
+  "classificar-resultado": "Implemente classificarNota para devolver a classificação correspondente a uma nota inteira entre 0 e 100.",
+  "converter-duracao": "Implemente converterDuracao para separar uma duração válida em minutos completos e segundos restantes.",
+  "contar-ocorrencias": "Implemente contarOcorrencias para contar quantas posições da lista contêm exatamente o valor informado.",
+  "menor-valor-lista": "Implemente menorValor para devolver o menor número finito da lista sem mudar a ordem dos valores recebidos.",
+  "separar-pares-impares": "Implemente separarNumeros para devolver os números pares e ímpares em grupos separados, mantendo a ordem em cada grupo.",
+  "gerar-iniciais": "Implemente gerarIniciais para criar as iniciais das palavras de um nome, ignorando espaços extras.",
+  "consolidar-estoque-depositos": "Implemente consolidarEstoque para reunir os registros de vários depósitos em um total por código de produto.",
+  "contar-votos-por-opcao": "Implemente contarVotos para contar os votos de cada opção permitida, inclusive das opções sem votos.",
+  "ordenar-ranking-participantes": "Implemente ordenarRanking para classificar participantes por vitórias e pontos sem alterar a lista original.",
+  "calcular-fatura-com-descontos": "Implemente calcularFatura para somar os itens, aplicar o desconto quando devido e acrescentar o frete.",
+  "encontrar-horarios-comuns": "Implemente encontrarHorariosComuns para devolver os horários presentes nas duas listas, sem repetição.",
+  "identificar-numeros-ausentes": "Implemente identificarAusentes para listar, em ordem crescente, os inteiros que faltam dentro do intervalo informado.",
+  "validar-reserva-em-lote": "Implemente validarReservas para decidir se todas as reservas cabem na capacidade, sem aceitar apenas parte do lote.",
+  "calcular-pontos-fidelidade": "Implemente atualizarPontos para calcular o saldo depois dos ganhos e do resgate, sem permitir saldo negativo.",
+  "saudacao-por-horario": "Complete GET /saudacao para responder com a saudação da faixa de horário indicada pelo cliente.",
+  "buscar-tarefas-por-texto": "Complete GET /tarefas/busca para encontrar tarefas cujo título contenha o texto enviado pelo cliente.",
+  "paginar-listagem-tarefas": "Complete GET /tarefas para devolver somente a página solicitada e informar os parâmetros usados.",
+  "cadastrar-usuario-email-unico": "Complete POST /usuarios para cadastrar nome e e-mail válidos e impedir e-mails repetidos sem diferenciar maiúsculas e minúsculas.",
+  "criar-pedido-com-itens": "Complete POST /pedidos para validar os itens, calcular o total e criar um pedido sem alterar o estoque.",
+  "transicionar-status-pedido": "Complete PATCH /pedidos/:id/status para aceitar somente as mudanças de estado permitidas.",
+  "ajustar-estoque-produto": "Complete PATCH /produtos/:id/estoque para registrar uma entrada ou saída válida sem deixar o saldo negativo.",
+  "listar-pedidos-usuario": "Complete GET /usuarios/:id/pedidos para devolver somente os pedidos do usuário indicado.",
+  "validar-id-middleware": "Implemente validarId para rejeitar IDs inválidos e permitir que IDs válidos cheguem à rota.",
+  "adicionar-favorito-usuario": "Complete POST /usuarios/:id/favoritos para criar uma relação entre usuário e produto sem duplicá-la.",
+  "detectar-conflitos-agenda": "Implemente detectarConflitos para identificar os pares de reservas que ocupam algum horário em comum.",
+  "consolidar-itens-carrinho": "Implemente consolidarCarrinho para reunir linhas do mesmo produto sem alterar o carrinho recebido.",
+  "agrupar-vendas-por-cliente": "Implemente resumirVendas para apresentar por cliente a quantidade de vendas, o total e o resultado da meta.",
+  "distribuir-estoque-entre-pedidos": "Implemente distribuirEstoque para decidir quais pedidos serão atendidos por prioridade, sem dividir pedidos nem alterar a entrada.",
+  "ordenar-rotas-estaticas-dinamicas": "Organize as rotas para que /produtos/ativos seja atendida antes da rota que recebe um ID.",
+  "listar-produtos-com-filtros-combinados": "Complete GET /produtos para combinar os filtros solicitados, ordenar quando pedido e devolver a página correta.",
+  "middleware-rota-nao-encontrada": "Complete o middleware final para responder a caminhos sem rota, mantendo as rotas existentes funcionando.",
+  "middleware-tratamento-erros": "Complete o tratamento de erros para que /falha receba uma resposta centralizada e /status continue normal.",
+  "middleware-chave-acesso": "Complete o middleware de GET /relatorio para permitir a chave correta e bloquear as demais requisições.",
+  "adicionar-item-a-pedido": "Complete POST /pedidos/:id/itens para incluir ou atualizar um item e recalcular o pedido sem alterar o estoque.",
+  "impedir-remocao-produto-com-pedido-ativo": "Complete DELETE /produtos/:id para impedir a remoção de produtos ligados a pedidos pendentes ou pagos.",
+  "cancelar-pedido-restaurando-estoque": "Complete PATCH /pedidos/:id/cancelar para cancelar somente pedidos pendentes e devolver seus itens ao estoque.",
+  "finalizar-compra-estoque-atomico": "Complete POST /compras para validar todos os itens antes de baixar qualquer quantidade do estoque.",
+};
+
+const challengeHelpSteps = {
+  validacao: [
+    "Separe o problema em duas funções e identifique o que cada uma recebe e deve devolver.",
+    "Para o nome, pense no tipo do valor e em como distinguir um texto com conteúdo de um texto só com espaços.",
+    "Para a idade, confira se é um número inteiro e se é maior que zero.",
+    "Compare cada função com os exemplos válidos e inválidos do editor.",
+  ],
+  produtos: [
+    "Observe o formato de cada produto e identifique qual propriedade informa a quantidade disponível.",
+    "Defina a condição que separa produtos disponíveis dos que devem ficar de fora.",
+    "Percorra a lista criando o resultado sem reorganizar nem editar os objetos recebidos.",
+    "Confira o caso de estoque zero e se a ordem original foi mantida.",
+  ],
+  "criar-tarefa": [
+    "Veja de onde a rota recebe o título e qual lista guarda as tarefas.",
+    "Decida primeiro o que fazer quando o título estiver ausente ou inválido.",
+    "Para um título aceito, identifique quais informações a nova tarefa precisa ter e como ela entra na lista.",
+    "Confira se cada caminho responde com o status e os dados pedidos.",
+  ],
+  "buscar-tarefa": [
+    "Localize no caminho da rota a parte que representa o ID e observe que ela chega como texto.",
+    "Compare esse ID com os identificadores numéricos guardados nas tarefas.",
+    "Planeje respostas diferentes para tarefa encontrada e ID inexistente.",
+    "Confira os dois caminhos nos testes do desafio.",
+  ],
+  "concluir-tarefa": [
+    "Identifique o ID recebido e localize a tarefa correspondente na lista.",
+    "Decida o que a API deve responder se não houver uma tarefa com esse ID.",
+    "Quando encontrar a tarefa, altere somente o estado de conclusão solicitado.",
+    "Confirme que a resposta mostra a tarefa atualizada.",
+  ],
+  "filtrar-tarefas": [
+    "Observe que o filtro vem pela URL e pode não ter sido enviado.",
+    "Separe o caso sem filtro dos casos com true e false.",
+    "Pense em como comparar o texto recebido com o estado booleano de cada tarefa.",
+    "Confira que a resposta continua sendo uma lista em todos os casos.",
+  ],
+  "validar-titulo": [
+    "Leia o título enviado no corpo e verifique primeiro se ele é um texto.",
+    "Pense em como detectar texto vazio ou composto apenas por espaços.",
+    "Defina o que deve ser armazenado quando o título for válido.",
+    "Teste título ausente, número, espaços e texto válido com espaços nas pontas.",
+  ],
+  "editar-titulo": [
+    "Leia o ID da URL e o novo título do corpo da requisição.",
+    "Siga a ordem exigida: primeiro descubra se a tarefa existe, depois valide o título.",
+    "Quando os dados forem válidos, altere apenas o título e mantenha os outros campos.",
+    "Confira os status esperados para tarefa ausente, título inválido e atualização concluída.",
+  ],
+  "remover-tarefa": [
+    "Descubra como localizar a posição da tarefa pelo ID, em vez de apenas obter o objeto.",
+    "Antes de remover, verifique o resultado da busca para não excluir outro item por engano.",
+    "Remova somente uma tarefa e deixe as demais na lista.",
+    "Confira a resposta sem corpo para sucesso e a resposta para ID inexistente.",
+  ],
+  "resumo-tarefas": [
+    "Liste quais três números precisam aparecer no objeto final.",
+    "Percorra cada tarefa e decida em qual contagem ela entra.",
+    "Pense em como iniciar as contagens para que também funcionem com uma lista vazia.",
+    "Confira se concluídas mais pendentes resultam no total.",
+  ],
+  "validar-filtro": [
+    "Trate primeiro o caso em que o cliente não enviou o parâmetro concluida.",
+    "Defina quais dois textos são aceitos e como reconhecer qualquer outro valor.",
+    "Só depois de validar, relacione o texto recebido ao estado das tarefas.",
+    "Confira que o erro retorna 400 e que os filtros válidos continuam devolvendo listas.",
+  ],
+  "middleware-logger": [
+    "Identifique quais dados da requisição representam o método e o caminho.",
+    "Planeje como mostrar os dois dados no mesmo registro.",
+    "Confira onde o middleware deve ser registrado para rodar antes das rotas.",
+    "Depois do registro, permita que o processamento siga para a próxima etapa.",
+  ],
+  "totalizar-itens-pedido": [
+    "Observe que cada linha tem preço e quantidade; calcule a contribuição de cada item.",
+    "Pense em como somar todas as contribuições sem perder valores anteriores.",
+    "Antes de aceitar o resultado, confira se os preços e quantidades são números finitos não negativos.",
+    "Teste lista vazia e um item inválido, além de um pedido com vários itens.",
+  ],
+  "classificar-resultado": [
+    "Antes de classificar, confirme que a nota é inteira e está dentro da escala permitida.",
+    "Escreva as três faixas em ordem, prestando atenção em onde começam e terminam.",
+    "Garanta que os limites 50 e 70 pertençam à classificação correta.",
+    "Confira também uma nota decimal e valores abaixo de zero ou acima de 100.",
+  ],
+  "converter-duracao": [
+    "Comece separando a validação da entrada do cálculo da duração.",
+    "Pense em quantos segundos formam um minuto completo e o que sobra depois dessa divisão.",
+    "Monte o retorno como um objeto com as duas propriedades pedidas.",
+    "Confira valores abaixo de um minuto, exatamente um minuto, zero e uma entrada inválida.",
+  ],
+  "contar-ocorrencias": [
+    "Confirme primeiro que lista é realmente um array.",
+    "Percorra as posições e compare cada valor com o valor procurado, incluindo o tipo.",
+    "Mantenha uma contagem que só aumenta quando houver correspondência exata.",
+    "Confira lista vazia, valor ausente e número comparado com texto.",
+  ],
+  "menor-valor-lista": [
+    "Decida como tratar a entrada vazia antes de tentar encontrar um menor valor.",
+    "Percorra os números guardando o menor encontrado até cada momento.",
+    "Valide todos os elementos como números finitos; números negativos são permitidos.",
+    "Confirme que a lista original mantém a mesma ordem depois da chamada.",
+  ],
+  "separar-pares-impares": [
+    "Valide se a entrada é um array de números inteiros antes de montar os grupos.",
+    "Analise um número por vez e decida em qual dos dois grupos ele deve ficar.",
+    "Mantenha a ordem em que os valores aparecem e devolva os dois grupos no formato pedido.",
+    "Teste zero, um número negativo, lista vazia e um valor decimal.",
+  ],
+  "gerar-iniciais": [
+    "Confira se a entrada é texto antes de usar operações de string.",
+    "Pense em como remover espaços extras e separar o nome em palavras.",
+    "Para cada palavra, use somente a letra inicial e prepare o formato final separado por pontos.",
+    "Confira texto em branco, uma palavra e várias palavras com espaços repetidos.",
+  ],
+  "consolidar-estoque-depositos": [
+    "Observe que há uma lista de depósitos e, dentro de cada um, uma lista de produtos.",
+    "Pense em como percorrer todos os produtos e localizar no resultado um código já visto.",
+    "Para código novo, crie um registro; para código repetido, some a quantidade correspondente.",
+    "Mantenha a ordem da primeira aparição e rejeite código ou quantidade inválidos.",
+  ],
+  "contar-votos-por-opcao": [
+    "Comece preparando uma contagem para cada opção permitida, mesmo que ainda esteja em zero.",
+    "Percorra os votos e confira se cada um pertence às opções cadastradas.",
+    "Atualize a contagem da opção correspondente; não ignore votos desconhecidos.",
+    "Teste opção sem votos, lista vazia e um voto não permitido.",
+  ],
+  "ordenar-ranking-participantes": [
+    "Confira os dados de cada participante antes de ordenar.",
+    "Defina o primeiro critério de classificação e depois o critério usado em caso de empate.",
+    "Se houver empate nos dois critérios, mantenha a ordem de entrada.",
+    "Faça a ordenação em uma cópia e confirme que a lista original não mudou.",
+  ],
+  "calcular-fatura-com-descontos": [
+    "Valide preços, quantidades e frete antes de calcular a fatura.",
+    "Some primeiro o preço multiplicado pela quantidade de cada item.",
+    "Compare o subtotal com o limite do desconto e só então some o frete.",
+    "Confira o limite exato, um subtotal abaixo dele e a precisão de duas casas decimais.",
+  ],
+  "encontrar-horarios-comuns": [
+    "Verifique se as duas entradas são arrays de textos.",
+    "Percorra a primeira lista e descubra quais horários também estão na segunda.",
+    "Antes de adicionar um horário, confira se ele já apareceu no resultado.",
+    "Teste repetição na primeira lista e ausência de horários em comum.",
+  ],
+  "identificar-numeros-ausentes": [
+    "Valide se início e fim são inteiros e se o intervalo está na ordem correta.",
+    "Considere todos os inteiros começando no início e incluindo o fim.",
+    "Para cada número, confira se ele aparece na lista recebida.",
+    "Adicione somente os ausentes e confira a ordem crescente do resultado.",
+  ],
+  "validar-reserva-em-lote": [
+    "Confira se a capacidade permite receber as reservas.",
+    "Analise cada reserva e confirme que sua quantidade é um inteiro positivo.",
+    "Some as quantidades e compare o total com a capacidade disponível.",
+    "A decisão é para o lote inteiro: teste capacidade exata, excesso e reserva inválida.",
+  ],
+  "calcular-pontos-fidelidade": [
+    "Valide saldo, ganhos e resgate como inteiros não negativos.",
+    "Calcule quanto estará disponível depois de adicionar os ganhos.",
+    "Compare o resgate com esse saldo antes de calcular o resultado final.",
+    "Confira resgate exato do saldo disponível e resgate acima do limite.",
+  ],
+  "saudacao-por-horario": [
+    "Leia a hora enviada pela URL e lembre-se de que ela chega como texto.",
+    "Confira se o parâmetro existe e representa um inteiro entre 0 e 23.",
+    "Separe as horas em manhã, tarde e noite, observando que a noite inclui a virada do dia.",
+    "Teste os limites de cada faixa e uma hora ausente ou inválida.",
+  ],
+  "buscar-tarefas-por-texto": [
+    "Leia q e trate a busca ausente ou composta apenas por espaços antes de pesquisar.",
+    "Prepare a busca e os títulos para comparar sem diferença de maiúsculas ou espaços nas pontas.",
+    "Procure o texto em qualquer parte do título e mantenha somente as tarefas correspondentes.",
+    "Confira busca sem resultado e confirme que a lista original não foi alterada.",
+  ],
+  "paginar-listagem-tarefas": [
+    "Leia pagina e limite e aplique os padrões somente quando os parâmetros não forem enviados.",
+    "Converta os valores recebidos e verifique se ambos são inteiros positivos.",
+    "Calcule a posição inicial da página e selecione apenas essa parte da lista.",
+    "Confira os padrões, uma página parcial, uma página além do fim e valores inválidos.",
+  ],
+  "cadastrar-usuario-email-unico": [
+    "Use o array usuarios fornecido pelo ambiente; ele pode começar vazio ou conter usuários. Não declare outro array.",
+    "Leia nome e email do corpo da requisição e valide que ambos sejam textos com conteúdo.",
+    "Compare o e-mail recebido com os cadastrados sem diferenciar letras maiúsculas de minúsculas.",
+    "Se os dados forem inválidos ou duplicados, use o status e o JSON de erro especificados nas regras.",
+    "Se forem válidos, guarde e devolva o mesmo objeto { nome, email }, preservando os valores recebidos.",
+  ],
+  "criar-pedido-com-itens": [
+    "Use os arrays produtos e pedidos já disponíveis; confira se o corpo contém uma lista não vazia de itens.",
+    "Para cada item, procure o produto e valide se a quantidade é um inteiro positivo.",
+    "Calcule o valor usando o preço do produto, sem mexer na propriedade de estoque.",
+    "Se um item falhar, rejeite o pedido inteiro; se todos forem válidos, guarde { itens, total } em pedidos.",
+    "Confira o estoque antes e depois para ter certeza de que ele não mudou.",
+  ],
+  "transicionar-status-pedido": [
+    "Localize o pedido pelo ID e trate o caso em que ele não existe.",
+    "Compare o estado atual com o novo estado solicitado.",
+    "Aceite somente as duas transições descritas e não altere o pedido nas demais.",
+    "Teste uma transição válida, uma tentativa de pular etapa e um ID ausente.",
+  ],
+  "ajustar-estoque-produto": [
+    "Localize o produto pelo ID e confira se ele existe.",
+    "Valide se a operação é entrada ou saída e se a quantidade é um inteiro positivo.",
+    "Calcule o novo saldo sem permitir que uma saída deixe o estoque negativo.",
+    "Confira uma entrada, uma saída permitida, uma saída excessiva e produto inexistente.",
+  ],
+  "listar-pedidos-usuario": [
+    "Procure primeiro o usuário indicado pelo ID da rota.",
+    "Se ele existir, filtre os pedidos comparando o identificador do proprietário.",
+    "Diferencie usuário inexistente de usuário existente sem pedidos.",
+    "Confirme que a resposta não inclui pedidos de outras pessoas.",
+  ],
+  "validar-id-middleware": [
+    "Leia o ID da rota e considere que o valor recebido é texto.",
+    "Defina as verificações necessárias para aceitar somente inteiros positivos.",
+    "Para ID inválido, encerre com a resposta de erro; para válido, permita que o fluxo prossiga.",
+    "Teste ID válido, zero, decimal e texto.",
+  ],
+  "adicionar-favorito-usuario": [
+    "Leia o ID do usuário na rota e o ID do produto no corpo.",
+    "Valide produtoId e confirme que os dois registros existem antes de criar a relação.",
+    "Verifique se essa mesma combinação de usuário e produto já está na lista.",
+    "Teste criação, duplicidade e ausência de usuário ou produto.",
+  ],
+  "detectar-conflitos-agenda": [
+    "Valide se cada reserva tem início anterior ao fim.",
+    "Compare cada reserva com as seguintes para não repetir o mesmo par.",
+    "Decida se os períodos realmente compartilham tempo; horários que só se encostam não contam.",
+    "Para cada conflito, reúna os dois IDs e teste intervalos encostados e sobrepostos.",
+  ],
+  "consolidar-itens-carrinho": [
+    "Percorra as linhas do carrinho mantendo uma lista de produtos já consolidados.",
+    "Para cada linha, procure se o produto já apareceu e confira se o preço é consistente.",
+    "Some quantidades repetidas ou inclua uma nova linha sem mudar a ordem da primeira aparição.",
+    "Monte novos dados sem modificar o carrinho original e teste preços divergentes.",
+  ],
+  "agrupar-vendas-por-cliente": [
+    "Valide a meta e os valores das vendas antes de formar os resumos.",
+    "Percorra as vendas e mantenha um único resumo por cliente, na ordem da primeira ocorrência.",
+    "Atualize a quantidade e o total do cliente a cada venda.",
+    "Depois compare cada total com a meta, incluindo o caso de igualdade.",
+  ],
+  "distribuir-estoque-entre-pedidos": [
+    "Valide o estoque e os dados dos pedidos antes de iniciar a distribuição.",
+    "Organize os pedidos pela prioridade numérica; em empate, preserve a ordem recebida.",
+    "Para cada pedido, decida se há saldo para atendê-lo por inteiro ou se deve ser recusado.",
+    "Registre os IDs e o saldo final sem alterar a lista original.",
+  ],
+  "ordenar-rotas-estaticas-dinamicas": [
+    "Identifique qual caminho é fixo e qual trecho da outra rota representa um ID.",
+    "Pense em qual rota deve ser registrada primeiro para o caminho fixo não ser interpretado como ID.",
+    "Na rota dinâmica, valide o ID antes de montar a resposta.",
+    "Teste o caminho estático, um ID válido e um ID inválido.",
+  ],
+  "listar-produtos-com-filtros-combinados": [
+    "Leia os parâmetros e valide preço máximo, página e limite antes de buscar produtos.",
+    "Aplique juntos os filtros informados, como texto, categoria e preço.",
+    "Se houver ordenação por preço, organize os resultados filtrados antes de selecionar a página.",
+    "Monte a resposta com resultados, página e limite e teste combinações de filtros.",
+  ],
+  "middleware-rota-nao-encontrada": [
+    "Observe a ordem em que as rotas e middlewares são registrados.",
+    "Registre o tratamento de caminho desconhecido depois das rotas que podem responder.",
+    "No fallback, envie a resposta 404 no formato pedido.",
+    "Confirme que /status continua passando pela rota existente.",
+  ],
+  "middleware-tratamento-erros": [
+    "Na rota /falha, encaminhe o erro pelo fluxo próprio do Express.",
+    "Registre o middleware de erro depois das rotas e confira sua assinatura com o erro como primeiro parâmetro.",
+    "Monte a resposta 500 usando a mensagem recebida.",
+    "Teste também /status para garantir que o fluxo normal não foi afetado.",
+  ],
+  "middleware-chave-acesso": [
+    "Leia o cabeçalho x-chave da requisição.",
+    "Compare o valor recebido com a chave definida no desafio.",
+    "Se não corresponder, encerre com status 401; se corresponder, permita que o handler da rota continue.",
+    "Teste chave ausente, incorreta e correta.",
+  ],
+  "adicionar-item-a-pedido": [
+    "Localize o pedido pelo ID da rota e o produto informado no corpo.",
+    "Valide os dados antes de alterar o pedido.",
+    "Confira se o produto já tem uma linha para decidir entre somar quantidade ou incluir uma nova.",
+    "Recalcule o total e confirme que o estoque não foi alterado.",
+  ],
+  "impedir-remocao-produto-com-pedido-ativo": [
+    "Localize o produto e trate o caso em que ele não existe.",
+    "Procure nos pedidos pendentes e pagos se algum item usa esse produto.",
+    "Bloqueie a remoção quando houver vínculo ativo; pedidos enviados ou cancelados não bloqueiam.",
+    "Quando puder remover, confira a lista restante e a resposta sem corpo.",
+  ],
+  "cancelar-pedido-restaurando-estoque": [
+    "Localize o pedido e confirme que o estado atual permite cancelamento.",
+    "Se o estado não permitir, responda sem alterar pedido ou estoque.",
+    "Para pedido pendente, devolva ao estoque a quantidade de cada item e atualize o estado do pedido.",
+    "Confira que uma nova tentativa não devolve as mesmas unidades novamente.",
+  ],
+  "finalizar-compra-estoque-atomico": [
+    "Confira se a lista de itens não está vazia e valide cada produto, quantidade e saldo disponível.",
+    "Faça toda a validação antes de alterar qualquer produto.",
+    "Se todos os itens forem aceitos, atualize os estoques e calcule o total da compra.",
+    "Teste uma compra válida e outra em que um item falha; no segundo caso, nenhum estoque deve mudar.",
+  ],
+};
+
+for (const challenge of challenges) {
+  challenge.statement = challengeStatements[challenge.id];
+  challenge.helpSteps = challengeHelpSteps[challenge.id];
+}
+
 const addedChallenges = addedChallengeSpecs.map((spec) => {
-  const [statement, requirements] = expandedChallengeStatements[spec.id].split("\n\n");
+  const [, requirements] = expandedChallengeStatements[spec.id].split("\n\n");
   return {
     id: spec.id,
     category: spec.category,
@@ -1780,11 +2740,12 @@ const addedChallenges = addedChallengeSpecs.map((spec) => {
     title: spec.title,
     subtitle: spec.subtitle,
     description: expandedChallengeStatements[spec.id],
-    statement,
+    statement: challengeStatements[spec.id],
+    helpSteps: challengeHelpSteps[spec.id],
     requirements,
     rules: pedagogicalRules[spec.id],
-    goals: spec.goalKeys.map((key) => addedConcepts[key].name),
-    concepts: spec.goalKeys.map((key) => addedConcepts[key]),
+    goals: spec.goalKeys.map((key) => addedGoalNames[key]),
+    concepts: challengeConcepts[spec.id],
     starter: spec.category === "api"
       ? `const express = require("express");\nconst app = express();\n\n${spec.starter}`
       : spec.starter,

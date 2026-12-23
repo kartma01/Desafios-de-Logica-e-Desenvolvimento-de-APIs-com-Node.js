@@ -51,7 +51,9 @@ function runJavaScript(card) {
       };
     };
 
-    const makeMockExpress = (challengeId, scenarioOverride) => {
+    const cloneData = (value) => JSON.parse(JSON.stringify(value));
+
+    const makeMockExpress = (challengeId, scenarioOverride, initialData) => {
         const routes = [];
         const middlewares = [];
         const layers = [];
@@ -92,18 +94,17 @@ function runJavaScript(card) {
           "middleware-logger": { method: "GET", path: "/tarefas" },
         };
         const scenario = scenarioOverride || scenarios[challengeId] || { method: "GET", path: "/tarefas" };
-        const { seedTasks, data: scenarioData, ...requestData } = scenario;
-        const data = { ...(scenarioData || {}) };
-        const tarefas = seedTasks || data.tarefas || [
-          { id: 1, titulo: "Estudar Node.js", concluida: false },
-          { id: 2, titulo: "Revisar JavaScript", concluida: true },
-        ];
+        const data = {
+          ...cloneData(initialData || {}),
+          ...cloneData(scenario.data || {}),
+        };
         const req = {
-          ...requestData,
-          params: requestData.params || {},
-          body: requestData.body || {},
-          query: requestData.query || {},
-          headers: requestData.headers || {},
+          method: scenario.method || "GET",
+          path: scenario.path || "/",
+          params: cloneData(scenario.params || {}),
+          body: cloneData(scenario.body || {}),
+          query: cloneData(scenario.query || {}),
+          headers: cloneData(scenario.headers || {}),
         };
         const response = {
           statusCode: 200,
@@ -128,7 +129,7 @@ function runJavaScript(card) {
           throw new Error('O testador simulado só disponibiliza "express".');
         };
 
-        return { app, express, requireModule, routes, middlewares, layers, req, response, tarefas, data };
+        return { app, express, requireModule, routes, middlewares, layers, req, response, data };
     };
 
     const routeParts = (path) => path.split("/").filter(Boolean);
@@ -140,18 +141,22 @@ function runJavaScript(card) {
         route.every((part, index) => part.startsWith(":") || part === request[index]);
     };
 
-    const executeApiScenario = async (source, challengeId, scenario, consoleContext) => {
-      const mock = makeMockExpress(challengeId, scenario);
-      const runtime = {
-            ...mock.data,
-            console: consoleContext.api,
-            app: mock.app,
-            express: mock.express,
-            require: mock.requireModule,
-            tarefas: mock.tarefas,
-            req: mock.req,
-            res: mock.response,
-          };
+    const executeApiScenario = async (
+      source,
+      challengeId,
+      scenario,
+      consoleContext,
+      initialData,
+    ) => {
+      const mock = makeMockExpress(challengeId, scenario, initialData);
+    const runtime = Object.assign(mock.data, {
+      console: consoleContext.api,
+      app: mock.app,
+      express: mock.express,
+      require: mock.requireModule,
+      req: mock.req,
+      res: mock.response,
+    });
       new Function("runtime", "with (runtime) {\\n" + source + "\\n}")(runtime);
 
       if (challengeId === "middleware-logger") {
@@ -257,7 +262,17 @@ function runJavaScript(card) {
       };
     };
 
+    const isTypeExpectation = (expected, type) =>
+      expected !== null &&
+      typeof expected === "object" &&
+      !Array.isArray(expected) &&
+      Object.keys(expected).length === 1 &&
+      expected.__expectType === type;
+
     const isEqual = (actual, expected) => {
+      if (isTypeExpectation(expected, "finite-number")) {
+        return typeof actual === "number" && Number.isFinite(actual);
+      }
       if (Array.isArray(expected)) {
         return Array.isArray(actual) &&
           actual.length === expected.length &&
@@ -266,12 +281,44 @@ function runJavaScript(card) {
       if (expected !== null && typeof expected === "object") {
         return actual !== null &&
           typeof actual === "object" &&
-          Object.keys(expected).every((key) => isEqual(actual[key], expected[key]));
+          !Array.isArray(actual) &&
+          Object.keys(actual).length === Object.keys(expected).length &&
+          Object.keys(expected).every(
+            (key) =>
+              Object.prototype.hasOwnProperty.call(actual, key) &&
+              isEqual(actual[key], expected[key]),
+          );
+      }
+      return Object.is(actual, expected);
+    };
+
+    const isStateEqual = (actual, expected, isRoot = true) => {
+      if (isTypeExpectation(expected, "finite-number")) {
+        return typeof actual === "number" && Number.isFinite(actual);
+      }
+      if (Array.isArray(expected)) {
+        return Array.isArray(actual) &&
+          actual.length === expected.length &&
+          expected.every((value, index) => isStateEqual(actual[index], value, false));
+      }
+      if (expected !== null && typeof expected === "object") {
+        return actual !== null &&
+          typeof actual === "object" &&
+          !Array.isArray(actual) &&
+          (isRoot || Object.keys(actual).length === Object.keys(expected).length) &&
+          Object.keys(expected).every(
+            (key) =>
+              Object.prototype.hasOwnProperty.call(actual, key) &&
+              isStateEqual(actual[key], expected[key], false),
+          );
       }
       return Object.is(actual, expected);
     };
 
     const findDifference = (actual, expected, path) => {
+      if (isTypeExpectation(expected, "finite-number")) {
+        return typeof actual === "number" && Number.isFinite(actual) ? "" : path;
+      }
       if (Array.isArray(expected)) {
         if (!Array.isArray(actual)) return path;
         if (actual.length !== expected.length) return path + ".length";
@@ -282,13 +329,19 @@ function runJavaScript(card) {
         return "";
       }
       if (expected !== null && typeof expected === "object") {
-        if (actual === null || typeof actual !== "object") return path;
+        if (actual === null || typeof actual !== "object" || Array.isArray(actual)) return path;
         for (const key of Object.keys(expected)) {
           if (!Object.prototype.hasOwnProperty.call(actual, key)) {
             return path + "." + key;
           }
           const difference = findDifference(actual[key], expected[key], path + "." + key);
           if (difference) return difference;
+        }
+        const unexpectedKey = Object.keys(actual).find(
+          (key) => !Object.prototype.hasOwnProperty.call(expected, key),
+        );
+        if (unexpectedKey !== undefined) {
+          return path + "." + unexpectedKey + " (inesperado)";
         }
         return "";
       }
@@ -341,6 +394,7 @@ function runJavaScript(card) {
                 challengeId,
                 testCase,
                 testConsole,
+                suite.initialData,
               );
               passed = result.status === testCase.expectedStatus;
               if (passed && testCase.expectedEmptyBody) {
@@ -350,7 +404,7 @@ function runJavaScript(card) {
                 passed = isEqual(result.body, testCase.expectedBody);
               }
               if (passed && testCase.expectedState !== undefined) {
-                passed = isEqual(result.state, testCase.expectedState);
+                passed = isStateEqual(result.state, testCase.expectedState);
               }
               if (passed && testCase.expectedNext !== undefined) {
                 passed = result.nextCalled === testCase.expectedNext;
@@ -373,7 +427,7 @@ function runJavaScript(card) {
                   details = "A resposta deveria estar sem corpo. Dica: " + help;
                 } else if (
                   testCase.expectedState !== undefined &&
-                  !isEqual(result.state, testCase.expectedState)
+                  !isStateEqual(result.state, testCase.expectedState)
                 ) {
                   details = "Confira se os dados foram atualizados corretamente. Dica: " + help;
                 } else if (

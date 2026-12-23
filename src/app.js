@@ -19,6 +19,144 @@ function escapeHtml(value) {
     .replaceAll("'", "&#039;");
 }
 
+function formatRequirement(value) {
+  const emphasizedTerms =
+    /\b(?:GET|POST|PATCH|DELETE)\b(?:\s+\/[A-Za-z0-9_:/-]+)?|\b[A-Za-z_$][A-Za-z0-9_$]*\([^)]*\)|\breq\.(?:body|params|query|headers)\b|\bres\.(?:status|json|end)\b|\bstatus\s+(?:200|201|204|400|401|404|500)\b|\b(?:implemente|complete|crie|organize|calcule|retorne|devolva|responda|valide|rejeite|aceite|mantenha|preserve|inclua|remova|atualize|some|filtre|encontre|verifique|registre|permita)\b|\b(?:nome|e-mail|email|id|titulo|título|concluida|concluída|usuario|usuário|produto|pedido|tarefa|reserva|cliente|venda|item|estoque|quantidade|produtoId|usuarioId|pedidoId|total|subtotal|frete|saldo|ganhos|resgate|capacidade|prioridade|pagina|página|limite|hora|q|codigo|código|preco|preço)\b/gi;
+  const actionTerms =
+    /^(?:implemente|complete|crie|organize|calcule|retorne|devolva|responda|valide|rejeite|aceite|mantenha|preserve|inclua|remova|atualize|some|filtre|encontre|verifique|registre|permita)$/i;
+  const statusTerms = /^status\s+(?:200|201|204|400|401|404|500)$/i;
+
+  return escapeHtml(value).replace(emphasizedTerms, (term) => {
+    const emphasized = actionTerms.test(term) || statusTerms.test(term)
+      ? term.toUpperCase()
+      : term;
+    return `<strong class="requirement-emphasis">${emphasized}</strong>`;
+  });
+}
+
+function apiPathMatches(routePattern, requestPath) {
+  const patternParts = routePattern.split("/").filter(Boolean);
+  const pathParts = requestPath.split("/").filter(Boolean);
+
+  return (
+    patternParts.length === pathParts.length &&
+    patternParts.every(
+      (part, index) => part.startsWith(":") || part === pathParts[index],
+    )
+  );
+}
+
+function formatFunctionInput(functionName, args) {
+  const formattedArgs = args.map((argument) =>
+    JSON.stringify(argument, null, 2),
+  );
+  if (formattedArgs.length === 0) return `${functionName}()`;
+  if (formattedArgs.every((argument) => !argument.includes("\n"))) {
+    return `${functionName}(${formattedArgs.join(", ")})`;
+  }
+
+  const indentedArgs = formattedArgs
+    .map((argument) =>
+      argument
+        .split("\n")
+        .map((line) => `  ${line}`)
+        .join("\n"),
+    )
+    .join(",\n");
+  return `${functionName}(\n${indentedArgs}\n)`;
+}
+
+function formatInputExample(challenge) {
+  const suite = verificationSuites[challenge.id];
+  if (!suite) {
+    throw new Error(`Não foi encontrado um verificador para "${challenge.id}".`);
+  }
+
+  if (suite.kind === "functions") {
+    return suite.functions
+      .map((functionName) => {
+        const cases = suite.cases.filter(
+          (testCase) =>
+            testCase.functionName === functionName &&
+            Array.isArray(testCase.args),
+        );
+        const example =
+          cases.find(
+            (testCase) =>
+              testCase.expected !== false && testCase.expected !== null,
+          ) || cases[0];
+        if (!example) {
+          throw new Error(
+            `Não há entrada de exemplo para "${functionName}" no desafio "${challenge.id}".`,
+          );
+        }
+        return formatFunctionInput(functionName, example.args);
+      })
+      .join("\n\n");
+  }
+
+  const requestedRoute = challenge.requirements.match(
+    /\b(GET|POST|PATCH|DELETE)\s+(\/[^\s,;]+)/i,
+  );
+  const requestedMethod = requestedRoute
+    ? requestedRoute[1].toUpperCase()
+    : "";
+  const requestedPath = requestedRoute
+    ? requestedRoute[2].replace(/[.!?]+$/, "")
+    : "";
+  const example = suite.cases.reduce((best, testCase) => {
+    const matchesRequestedRoute =
+      requestedMethod &&
+      testCase.method &&
+      testCase.method.toUpperCase() === requestedMethod &&
+      testCase.path &&
+      apiPathMatches(requestedPath, testCase.path);
+    const isSuccessful =
+      testCase.expectedStatus >= 200 && testCase.expectedStatus < 300;
+    const inputFields = ["params", "query", "body", "headers"].filter(
+      (field) => testCase[field] !== undefined,
+    ).length;
+    const score =
+      (matchesRequestedRoute ? 1000 : 0) +
+      (isSuccessful ? 100 : 0) +
+      inputFields;
+    return !best || score > best.score ? { testCase, score } : best;
+  }, null);
+
+  if (!example || !example.testCase.method || !example.testCase.path) {
+    throw new Error(
+      `Não há uma requisição de exemplo para o desafio "${challenge.id}".`,
+    );
+  }
+
+  const { testCase } = example;
+  const lines = [`${testCase.method} ${testCase.path}`];
+  const availableData = {
+    ...(suite.initialData || {}),
+    ...(testCase.data || {}),
+  };
+  if (Object.keys(availableData).length > 0) {
+    lines.push(
+      `Dados já disponíveis no ambiente:\n${JSON.stringify(availableData, null, 2)}`,
+    );
+  }
+  const inputSections = [
+    ["Parâmetros da rota", testCase.params],
+    ["Query string", testCase.query],
+    ["Corpo (JSON)", testCase.body],
+    ["Cabeçalhos", testCase.headers],
+  ];
+  for (const [label, value] of inputSections) {
+    if (value !== undefined) {
+      lines.push(`${label}:\n${JSON.stringify(value, null, 2)}`);
+    }
+  }
+  if (lines.length === 1) {
+    lines.push("(sem parâmetros, query string, corpo ou cabeçalhos adicionais)");
+  }
+  return lines.join("\n\n");
+}
+
 function createEmptyRoundHistory() {
   return { facil: [], medio: [], dificil: [] };
 }
@@ -79,6 +217,9 @@ function renderChallenge(challenge, index) {
       `,
     )
     .join("");
+  const helpSteps = challenge.helpSteps
+    .map((step) => `<li>${escapeHtml(step)}</li>`)
+    .join("");
 
   return `
     <details class="challenge-card${isComplete ? " is-complete" : ""}" data-id="${challenge.id}" data-category="${challenge.category}" data-difficulty="${challenge.difficulty}" ${index === 0 ? "open" : ""}>
@@ -102,12 +243,21 @@ function renderChallenge(challenge, index) {
         </section>
         <section class="challenge-section">
           <h3>O que precisa fazer</h3>
-          <p>${escapeHtml(challenge.requirements || "Implemente o comportamento descrito neste desafio.")}</p>
+          <p>${formatRequirement(challenge.requirements || "Implemente o comportamento descrito neste desafio.")}</p>
+        </section>
+        <section class="challenge-section">
+          <h3>Exemplo de entrada</h3>
+          <p class="challenge-input-caption">Veja como os dados chegam à função ou à rota.</p>
+          <pre class="challenge-input-example"><code>${escapeHtml(formatInputExample(challenge))}</code></pre>
         </section>
         <section class="challenge-section">
           <h3>Regras</h3>
           <ul class="challenge-rules">${(challenge.rules || []).map((rule) => `<li>${escapeHtml(rule)}</li>`).join("")}</ul>
         </section>
+        <details class="challenge-help">
+          <summary>Ajuda para começar <span>Dicas sem a solução</span></summary>
+          <ol>${helpSteps}</ol>
+        </details>
         <h3 class="concept-heading">Conceitos utilizados</h3>
         <ul class="goal-list">${goals}</ul>
         <h3 class="concept-heading">O que cada conceito faz e como usar</h3>
@@ -209,6 +359,13 @@ function validateChallengeBank() {
     }
     if (!Array.isArray(challenge.rules) || challenge.rules.length === 0) {
       throw new Error(`O desafio "${challenge.id}" precisa listar suas regras.`);
+    }
+    if (
+      !Array.isArray(challenge.helpSteps) ||
+      challenge.helpSteps.length < 3 ||
+      challenge.helpSteps.some((step) => typeof step !== "string" || step.trim().length < 20)
+    ) {
+      throw new Error(`O desafio "${challenge.id}" precisa de orientações para começar.`);
     }
     if (challenge.rules.some((rule) => typeof rule !== "string" || rule.trim().length < 12)) {
       throw new Error(`O desafio "${challenge.id}" possui uma regra pedagógica incompleta.`);

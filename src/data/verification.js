@@ -1,3 +1,10 @@
+const defaultTaskData = {
+  tarefas: [
+    { id: 1, titulo: "Estudar Node.js", concluida: false },
+    { id: 2, titulo: "Revisar JavaScript", concluida: true },
+  ],
+};
+
 const verificationSuites = {
   validacao: {
     kind: "functions",
@@ -8,6 +15,7 @@ const verificationSuites = {
       { name: "rejeita nome que não é texto", functionName: "validarNome", args: [10], expected: false },
       { name: "aceita idade válida", functionName: "validarIdade", args: [20], expected: true },
       { name: "rejeita idade negativa", functionName: "validarIdade", args: [-3], expected: false },
+      { name: "rejeita idade decimal", functionName: "validarIdade", args: [20.5], expected: false },
     ],
   },
   produtos: {
@@ -26,11 +34,24 @@ const verificationSuites = {
           { nome: "Teclado", preco: 120, estoque: 4 },
           { nome: "Monitor", preco: 900, estoque: 2 },
         ],
+        expectedArgs: [[
+          { nome: "Teclado", preco: 120, estoque: 4 },
+          { nome: "Mouse", preco: 80, estoque: 0 },
+          { nome: "Monitor", preco: 900, estoque: 2 },
+        ]],
+      },
+      {
+        name: "devolve lista vazia sem produtos disponíveis",
+        functionName: "listarDisponiveis",
+        args: [[{ nome: "Mouse", preco: 80, estoque: 0 }]],
+        expected: [],
+        expectedArgs: [[{ nome: "Mouse", preco: 80, estoque: 0 }]],
       },
     ],
   },
   "criar-tarefa": {
     kind: "api",
+    initialData: defaultTaskData,
     cases: [
       {
         name: "rejeita título ausente",
@@ -39,6 +60,7 @@ const verificationSuites = {
         body: {},
         expectedStatus: 400,
         expectedBody: { erro: "O título é obrigatório" },
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
       {
         name: "cria uma tarefa válida",
@@ -46,12 +68,27 @@ const verificationSuites = {
         path: "/tarefas",
         body: { titulo: "Estudar Node.js" },
         expectedStatus: 201,
-        expectedBody: { titulo: "Estudar Node.js", concluida: false },
+        expectedBody: {
+          id: { __expectType: "finite-number" },
+          titulo: "Estudar Node.js",
+          concluida: false,
+        },
+        expectedState: {
+          tarefas: [
+            ...defaultTaskData.tarefas,
+            {
+              id: { __expectType: "finite-number" },
+              titulo: "Estudar Node.js",
+              concluida: false,
+            },
+          ],
+        },
       },
     ],
   },
   "buscar-tarefa": {
     kind: "api",
+    initialData: defaultTaskData,
     cases: [
       {
         name: "retorna tarefa encontrada",
@@ -71,13 +108,20 @@ const verificationSuites = {
   },
   "concluir-tarefa": {
     kind: "api",
+    initialData: defaultTaskData,
     cases: [
       {
         name: "marca tarefa existente como concluída",
         method: "PATCH",
         path: "/tarefas/1/concluir",
         expectedStatus: 200,
-        expectedBody: { id: 1, concluida: true },
+        expectedBody: { id: 1, titulo: "Estudar Node.js", concluida: true },
+        expectedState: {
+          tarefas: [
+            { id: 1, titulo: "Estudar Node.js", concluida: true },
+            { id: 2, titulo: "Revisar JavaScript", concluida: true },
+          ],
+        },
       },
       {
         name: "retorna 404 para tarefa inexistente",
@@ -85,11 +129,13 @@ const verificationSuites = {
         path: "/tarefas/999/concluir",
         expectedStatus: 404,
         expectedBody: { erro: "Tarefa não encontrada" },
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
     ],
   },
   "filtrar-tarefas": {
     kind: "api",
+    initialData: defaultTaskData,
     cases: [
       {
         name: "sem filtro retorna todas as tarefas",
@@ -97,9 +143,10 @@ const verificationSuites = {
         path: "/tarefas",
         expectedStatus: 200,
         expectedBody: [
-          { id: 1, concluida: false },
-          { id: 2, concluida: true },
+          { id: 1, titulo: "Estudar Node.js", concluida: false },
+          { id: 2, titulo: "Revisar JavaScript", concluida: true },
         ],
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
       {
         name: "filtra tarefas concluídas",
@@ -107,7 +154,8 @@ const verificationSuites = {
         path: "/tarefas",
         query: { concluida: "true" },
         expectedStatus: 200,
-        expectedBody: [{ id: 2, concluida: true }],
+        expectedBody: [{ id: 2, titulo: "Revisar JavaScript", concluida: true }],
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
       {
         name: "filtra tarefas pendentes",
@@ -115,12 +163,14 @@ const verificationSuites = {
         path: "/tarefas",
         query: { concluida: "false" },
         expectedStatus: 200,
-        expectedBody: [{ id: 1, concluida: false }],
+        expectedBody: [{ id: 1, titulo: "Estudar Node.js", concluida: false }],
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
     ],
   },
   "validar-titulo": {
     kind: "api",
+    initialData: defaultTaskData,
     cases: [
       {
         name: "rejeita título ausente",
@@ -129,6 +179,7 @@ const verificationSuites = {
         body: {},
         expectedStatus: 400,
         expectedBody: { erro: "O título precisa ser um texto não vazio" },
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
       {
         name: "rejeita título numérico",
@@ -137,6 +188,7 @@ const verificationSuites = {
         body: { titulo: 123 },
         expectedStatus: 400,
         expectedBody: { erro: "O título precisa ser um texto não vazio" },
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
       {
         name: "rejeita texto vazio",
@@ -145,6 +197,7 @@ const verificationSuites = {
         body: { titulo: "" },
         expectedStatus: 400,
         expectedBody: { erro: "O título precisa ser um texto não vazio" },
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
       {
         name: "rejeita texto com apenas espaços",
@@ -153,6 +206,7 @@ const verificationSuites = {
         body: { titulo: "   " },
         expectedStatus: 400,
         expectedBody: { erro: "O título precisa ser um texto não vazio" },
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
       {
         name: "aceita título válido e remove espaços das pontas",
@@ -160,12 +214,27 @@ const verificationSuites = {
         path: "/tarefas",
         body: { titulo: "  Estudar Node.js  " },
         expectedStatus: 201,
-        expectedBody: { titulo: "Estudar Node.js", concluida: false },
+        expectedBody: {
+          id: { __expectType: "finite-number" },
+          titulo: "Estudar Node.js",
+          concluida: false,
+        },
+        expectedState: {
+          tarefas: [
+            ...defaultTaskData.tarefas,
+            {
+              id: { __expectType: "finite-number" },
+              titulo: "Estudar Node.js",
+              concluida: false,
+            },
+          ],
+        },
       },
     ],
   },
   "editar-titulo": {
     kind: "api",
+    initialData: defaultTaskData,
     cases: [
       {
         name: "atualiza e normaliza título",
@@ -173,7 +242,17 @@ const verificationSuites = {
         path: "/tarefas/1",
         body: { titulo: "  Estudar Express  " },
         expectedStatus: 200,
-        expectedBody: { id: 1, titulo: "Estudar Express" },
+        expectedBody: {
+          id: 1,
+          titulo: "Estudar Express",
+          concluida: false,
+        },
+        expectedState: {
+          tarefas: [
+            { id: 1, titulo: "Estudar Express", concluida: false },
+            { id: 2, titulo: "Revisar JavaScript", concluida: true },
+          ],
+        },
       },
       {
         name: "rejeita título inválido",
@@ -182,6 +261,7 @@ const verificationSuites = {
         body: { titulo: "   " },
         expectedStatus: 400,
         expectedBody: { erro: "Título inválido" },
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
       {
         name: "retorna 404 para ID inexistente",
@@ -190,11 +270,13 @@ const verificationSuites = {
         body: { titulo: "Estudar Express" },
         expectedStatus: 404,
         expectedBody: { erro: "Tarefa não encontrada" },
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
     ],
   },
   "remover-tarefa": {
     kind: "api",
+    initialData: defaultTaskData,
     cases: [
       {
         name: "remove tarefa existente sem corpo de resposta",
@@ -202,6 +284,9 @@ const verificationSuites = {
         path: "/tarefas/1",
         expectedStatus: 204,
         expectedEmptyBody: true,
+        expectedState: {
+          tarefas: [{ id: 2, titulo: "Revisar JavaScript", concluida: true }],
+        },
       },
       {
         name: "retorna 404 para ID inexistente",
@@ -209,11 +294,13 @@ const verificationSuites = {
         path: "/tarefas/999",
         expectedStatus: 404,
         expectedBody: { erro: "Tarefa não encontrada" },
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
     ],
   },
   "resumo-tarefas": {
     kind: "api",
+    initialData: defaultTaskData,
     cases: [
       {
         name: "conta tarefas concluídas e pendentes",
@@ -226,6 +313,7 @@ const verificationSuites = {
   },
   "validar-filtro": {
     kind: "api",
+    initialData: defaultTaskData,
     cases: [
       {
         name: "rejeita valor de filtro inválido",
@@ -234,6 +322,7 @@ const verificationSuites = {
         query: { concluida: "talvez" },
         expectedStatus: 400,
         expectedBody: { erro: "Use concluida=true ou concluida=false" },
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
       {
         name: "aceita filtro true",
@@ -241,7 +330,8 @@ const verificationSuites = {
         path: "/tarefas",
         query: { concluida: "true" },
         expectedStatus: 200,
-        expectedBody: [{ id: 2, concluida: true }],
+        expectedBody: [{ id: 2, titulo: "Revisar JavaScript", concluida: true }],
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
       {
         name: "aceita filtro false",
@@ -249,7 +339,8 @@ const verificationSuites = {
         path: "/tarefas",
         query: { concluida: "false" },
         expectedStatus: 200,
-        expectedBody: [{ id: 1, concluida: false }],
+        expectedBody: [{ id: 1, titulo: "Estudar Node.js", concluida: false }],
+        expectedState: { tarefas: defaultTaskData.tarefas },
       },
     ],
   },
